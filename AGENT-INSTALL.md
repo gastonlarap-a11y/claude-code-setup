@@ -93,9 +93,10 @@ If `install.sh` fails at any step, perform that step manually (the script is sho
 - `claude mcp list` shows exactly the servers declared in `global/mcp-servers.json`
   (none today — an empty list is the expected result).
 - `claude plugin marketplace list` shows `dev-plugins`.
-- `claude plugin list` shows all 17 plugins — the 4 LSPs, `expo` and the 12 personal ones
+- `claude plugin list` shows all 19 plugins — the 4 LSPs, `expo` and the 14 personal ones
   (`nestjs`, `go`, `android-kotlin`, `react-nextjs`, `flutter`, `react-native`, `dotnet`,
-  `api-design`, `bots`, `realtime`, `background-jobs`, `ux`) — **installed but disabled**.
+  `api-design`, `bots`, `realtime`, `background-jobs`, `ux`, `databases`,
+  `docker-kubernetes`) — **installed but disabled**.
   Each project enables what its stack needs in its own `.claude/settings.json`;
   `/setup-project` does that mapping.
 - `/research <question>` works in a session (runs in the `docs-researcher` subagent and

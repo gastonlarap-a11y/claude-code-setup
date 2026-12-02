@@ -2,6 +2,7 @@
 name: harness
 description: Show what this agent configuration actually gives you — every skill, the guards that run silently, the rules loaded per file type, the plugins on, and what carries over to Codex and Antigravity. Use when the user asks what they can do, what commands exist, or what a piece of the setup is for.
 argument-hint: "[term to look up, e.g. setup or guard]"
+disable-model-invocation: true
 ---
 
 # Harness catalogue

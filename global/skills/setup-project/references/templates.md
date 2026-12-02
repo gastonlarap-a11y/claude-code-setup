@@ -10,10 +10,10 @@ Everything in English. `<angle brackets>` mark what to replace.
 
 <One sentence: what this is and the stack, e.g. "REST API for X — NestJS 11 (Fastify), Prisma, PostgreSQL.">
 
-## Layout
-- `src/<area>/` — <what lives there>
-- `test/` — <unit/e2e split>
-<max ~6 bullets; only non-obvious locations>
+## Non-obvious locations
+- `<path>` — <why an agent would not find it by searching, e.g. "generated client, never edit; regenerate with `<cmd>`">
+<optional, max ~4 bullets — DELETE the section when the tree speaks for itself. Directory
+maps and stack overviews are derivable: agents re-discover them and `/doctor` trims them.>
 
 ## Commands
 - Test: `<verified>`   ·   Single test: `<verified>`
@@ -21,6 +21,8 @@ Everything in English. `<angle brackets>` mark what to replace.
 - Dev: `<verified>`    ·   Migrations: `<verified>`
 
 ## Rules
+- <non-derivable knowledge first: command overrides ("use `uv`, never pip"), environment
+  traps, areas that must not be touched, deviations from the framework default>
 - <hard project rule derived from the codebase, e.g. "route handlers never touch the DB; use src/db repositories">
 - <max ~6 bullets; per-language style goes to .claude/rules/, procedures go to .claude/skills/>
 
@@ -188,6 +190,31 @@ verified command. Add the missing ones; never rename existing scripts that work.
 Drop `enabledPlugins` when no marketplace is available. Adjust deny globs to the real
 generated/vendored paths found in step 1. `ask` fits actions the team wants confirmed,
 not banned (deploys, pushes, migrations); drop the block if the user prefers no prompt.
+
+## Search-noise ignore (only when step 1 found COMMITTED noise)
+
+`.ignore` at the repo root — commit it, the whole team benefits:
+
+```gitignore
+# Committed files that should not surface in searches. Build output is NOT listed here:
+# ripgrep already skips anything .gitignore covers.
+*.min.js
+*.min.css
+**/__snapshots__/**
+**/testdata/*.json
+src/api/generated/**
+```
+
+`permissions.deny` and this file solve different halves: `deny` blocks `Read`, `.ignore`
+filters `Grep`/`Glob`. Neither replaces the other, and `.gitignore` by definition cannot cover
+committed files.
+
+ripgrep honours `.gitignore` → `.ignore` → `.rgignore`, each overriding the previous. Prefer
+`.ignore`: it is tool-agnostic (`fd` and others honour it too), while `.rgignore` is
+ripgrep-only. `.ripgrepignore` is NOT a valid name — it appears in blog posts and does nothing.
+
+Verify before claiming it works: `rg --files | wc -l` before and after, and `git status`
+afterwards to confirm git still tracks those files.
 
 ## Hooks (only for guarantees with a deterministic tool behind them)
 

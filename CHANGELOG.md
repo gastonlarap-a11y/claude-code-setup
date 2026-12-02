@@ -9,7 +9,52 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
 
 ## [Unreleased]
 
+### Added
+- `setup-project` detects COMMITTED search noise in step 1 (minified bundles, `__snapshots__`,
+  large fixtures, generated clients) and offers a root `.ignore` for it. This closes a real gap
+  rather than adding a knob: `permissions.deny` blocks `Read` but not `Grep`, and `.gitignore`
+  by definition cannot cover committed files, so today those files surface in every search. Only
+  offered on evidence — gitignored build output needs nothing, because ripgrep already skips it.
+  Templates document why `.ignore` beats `.rgignore` (tool-agnostic) and that `.ripgrepignore`,
+  which circulates in blog posts, is not a real filename.
+- README: "Por qué aquí no hay RAG ni indexación del repo". Claude Code retrieves with agentic
+  search over ripgrep, not embeddings — Anthropic tried RAG and dropped it. Written down so the
+  recurring "should we index each project?" question has an answer with a reason attached, and
+  so advice aimed at other tools (Aider's `CONVENTIONS.md`/`.aiderignore`, Cursor's deprecated
+  `.cursorrules`) stops getting translated here one-to-one.
+- `global/settings.json` governs plugins and skills synced from claude.ai, the second path into
+  every session that the "nothing is enabled globally" rule did not cover. Measured on the owner's
+  Mac (CLI 2.1.284, `claude -p "/context"` + `/skill-doctor`): `cockroachdb@synced`,
+  `auth0@synced` and `cowork-plugin-management@synced` contributed 81 skills with 0 uses, 3 agents
+  and 3 MCP servers failing to connect, and filled the skill listing to its 1% budget, truncating
+  descriptions. They are now `false` at user scope (still live on claude.ai/Cowork; a project
+  re-enables one in its own settings), and the 11 unused claude.ai skills are
+  `skillOverrides: "name-only"`. Honest accounting: skills and upfront tool schemas share a
+  ~17k startup floor, so the total stays ~17k — the listing drops 10k → 2.8k and relevant tool
+  schemas take the space, with every own-skill description intact.
+- `setup-project`: inventories the "Synced from claude.ai" plugins, maps them per project, and
+  its verify step now points to `/skill-doctor`, `claude plugin details` and
+  `/doctor prompt-audit` (≥ 2.1.283) instead of re-deriving that data by hand. Documents why the
+  `@AGENTS.md` shim stays even though Claude Code reads `AGENTS.md` natively since 2.1.277 (a
+  `CLAUDE.local.md` alone switches native reading off).
+
 ### Changed
+- `harness` and `architecture` are `disable-model-invocation: true`: out of the skill listing,
+  still `/harness` and `/architecture`. `/skill-doctor` showed 0 and 1 uses in 86 days, and the
+  owner had already hidden both by hand — a machine-local override the installer would erase.
+  `setup-project` reads the principles catalog by explicit path.
+- `check-context-budget.sh` counts only model-invocable skills (frontmatter-scoped check) and
+  drops its outdated premise that the CLI has no per-skill disable: 2590 → 1669 chars.
+- AGENTS.md skeleton: `## Layout` becomes an optional `## Non-obvious locations`, deleted by
+  default, and `## Rules` leads with non-derivable knowledge. 2026 studies (ETH Zürich, Princeton)
+  found repository overviews unhelpful and only non-discoverable knowledge worth its tokens;
+  `/doctor` trims directory maps too.
+- Models by alias only: `model: "opus"` (Opus 5.5 has 1M natively, `[1m]` is redundant) and
+  `fallbackModel: ["sonnet"]`, replacing IDs pinned to the previous generation.
+  `attribution: false` (2.1.282) replaces the empty-string object and also hides the session URL.
+- README: "Novedades" re-verified against CLI 2.1.284; the installer row warns that
+  `settings.json` is copied wholesale (machine-local hooks, `effortLevel` and `/model` state are
+  lost).
 - `verify-turn` (`.sh` + `.ps1`) accepts `<globs>::<command>`: a command now declares the area it
   verifies and is skipped when the turn did not touch it. The gate was costing 11 s on **every**
   turn of a mixed .NET + web repo, including turns that edited nothing — a gate that expensive
@@ -78,6 +123,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
 - `github-new-repo` skill, rescued from `~/.claude/skills/` where it lived unversioned.
 
 ### Fixed
+- Plugin counts in `README.md` and `AGENT-INSTALL.md` § Verify said 17 (12 personal) after
+  `databases` and `docker-kubernetes` joined — 19 (14). The `new-plugin` skill now lists the
+  discovery wiring no CI check covers: the `setup-project` plugin mapping and these counts.
+- Own-repo agent config re-audited with `/setup-project audit`: `AGENTS.md` drops the partial
+  CI-check enumeration (it omitted shellcheck, subagent model and context budget) for a pointer,
+  and moves the plugin-secret mechanics into `new-plugin`; a `paths:`-scoped
+  `.claude/rules/shell-scripts.md` records the script conventions (fail-open vs fail-loud,
+  `.ps1` twins on PowerShell 5.1, `agent-io.sh` as the only dialect parser, SC2015); the repo
+  wires its own `verify-turn` Stop gate from `${CLAUDE_PROJECT_DIR}` so it needs no install; and
+  the dead `.gemini/settings.json` bridge is retired.
+- The `DROP DATABASE` / `DROP TABLE` deny rules never blocked anything. `Bash(*DROP TABLE*:*)`
+  mixes `*` with the trailing `:*` prefix syntax, so the CLI matches it as a literal prefix — only
+  commands containing a literal `*` there — and has warned about it at every startup since
+  2.1.282. Now `Bash(*DROP DATABASE*)` / `Bash(*DROP TABLE*)`, accepted without warning; no other
+  rule in the repo has the pattern.
 - `guard-git-push` and `guard-git-add-all` (`.sh` + `.ps1`) read past the end of the command
   line they were analysing. `sed 's/[;&|].*$//'` cuts per line, so in a multi-line command the
   segment bled into the following lines — `git push -u origin feat/x` followed by

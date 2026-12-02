@@ -27,16 +27,26 @@ else
   echo "check-context-budget: global/CLAUDE.md OK ($lines/$CLAUDE_MD_FAIL lines)"
 fi
 
-# Every global skill puts its name and `description` in the system prompt of EVERY session of
-# EVERY project, whether or not the skill is ever opened — the only always-on cost a skill has.
-# There is no per-skill disable in the CLI, so the lever is: stay global and stay short, or move
-# to a plugin the project enables. This ceiling is what makes that choice deliberate.
+# Every model-invocable global skill puts its name and `description` in the skill listing of
+# EVERY session of EVERY project, whether or not the skill is ever opened — the only always-on
+# cost a skill has. A skill with `disable-model-invocation: true` is left out of the listing
+# (it stays invocable as /name), so it is not counted here. Levers, in order: stay short, go
+# manual-only, or move to a plugin the project enables. This ceiling keeps that choice deliberate.
 SKILL_DESC_WARN=2800
 SKILL_DESC_FAIL=3200
+
+# True when the skill's frontmatter (not its body) sets disable-model-invocation: true.
+is_manual_only() {
+  awk 'NR == 1 && /^---$/ { fm = 1; next }
+       fm && /^---$/ { exit }
+       fm && /^disable-model-invocation:[[:space:]]*true[[:space:]]*$/ { found = 1; exit }
+       END { exit !found }' "$1"
+}
 
 desc_chars=0
 for skill in "$root"/global/skills/*/SKILL.md; do
   [ -e "$skill" ] || continue
+  is_manual_only "$skill" && continue
   n="$(grep -m1 '^description:' "$skill" | wc -c | tr -d ' ')"
   desc_chars=$((desc_chars + n))
 done

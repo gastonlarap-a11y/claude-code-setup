@@ -19,8 +19,15 @@ argument-hint: "<plugin-name>"
 3. Wire distribution: add the plugin to `plugins.txt` under its section (the installers
    install from it) and an explicit entry in `global/settings.json` `enabledPlugins`
    (`scripts/check-versions.sh` / CI keep these in sync).
+   Then wire discovery — no CI check catches these, and `0795ab0` left them stale: the
+   stack/domain → plugin line in `global/skills/setup-project/SKILL.md` step 3 ("Plugin
+   mapping"), and the plugin counts/lists in `README.md` and `AGENT-INSTALL.md` § Verify.
 4. Content rules: all config content in English; skill descriptions lead with the words a
    request would contain; heavy reference material goes in `references/` (loads on demand).
+   A plugin that needs a secret declares it in `userConfig` with `sensitive: true` in its
+   `plugin.json` (stored in the OS keychain, prompted at enable time). Hooks consume it via
+   exec form + the `CLAUDE_PLUGIN_OPTION_<KEY>` env var; `${user_config.*}` is rejected in
+   shell-form hook commands (2.1.207 security fix).
 5. Test hot without installing: `claude --plugin-dir ./plugins/<name>` and `/reload-plugins`
    while iterating.
 6. Validate & publish:

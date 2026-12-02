@@ -18,22 +18,16 @@ generated `AGENTS.md` directly, and so does Antigravity CLI). Agent entry points
   `version` in BOTH `.claude-plugin/marketplace.json` (that entry) and the plugin's own
   `.claude-plugin/plugin.json`, then validate & republish:
   `claude plugin validate ./plugins/<name> --strict && claude plugin marketplace update dev-plugins && claude plugin update <name>@dev-plugins`.
-  CI re-checks JSON, version parity + `enabledPlugins` sync, forgotten version bumps
-  (feature branches), schemas, language anchors, PowerShell lint, template-skeleton
-  validity and secret scanning (gitleaks) on push (`validate.yml`); installer changes
-  also trigger the real-execution smoke matrix (`installer-smoke.yml`, Linux + Windows
-  PowerShell 5.1).
+  CI re-checks all of it on push (`validate.yml`); installer changes also run the real
+  smoke matrix (`installer-smoke.yml`, Linux + Windows PowerShell 5.1).
 - Global config lives in `global/` and reaches `~/.claude/` only via `install.sh`.
 - Token discipline: skill bodies and `references/` load on demand — keep descriptions sharp
   and short; CLAUDE.md-style content stays within the budgets defined in
   `global/skills/setup-project/SKILL.md`.
 - All config content in English; README stays in Spanish. `secrets.env` is never committed.
 - Secrets: `secrets.env` only feeds the installer's user-scope MCP registrations
-  (`global/mcp-servers.json`, data-driven). A future plugin-scoped secret uses
-  `userConfig` with `sensitive: true` in its `plugin.json` (stored in the OS keychain,
-  prompted at enable time) — never a new bespoke installer path. Hooks consume it via
-  exec form + the `CLAUDE_PLUGIN_OPTION_<KEY>` env var; `${user_config.*}` is rejected
-  in shell-form hook commands (2.1.207 security fix).
+  (`global/mcp-servers.json`, data-driven). A plugin-scoped secret uses `userConfig` with
+  `sensitive: true` — never a new bespoke installer path (mechanics: `new-plugin` skill).
 - Repo-level changes (installers, `global/`, CI, protocols) get a `CHANGELOG.md` entry
   under `[Unreleased]`; per-plugin changes rely on the dual-bump rule instead.
 

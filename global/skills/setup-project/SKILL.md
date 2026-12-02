@@ -33,7 +33,9 @@ Hard rules:
   from lockfiles; language/tool versions from configs.
 - **Shape**: monorepo markers (`pnpm-workspace.yaml`, `workspaces`, `turbo.json`, `nx.json`,
   `go.work`, `melos.yaml`, Gradle `include`s) and their packages; approximate size
-  (`git ls-files | wc -l`); generated/vendored directories.
+  (`git ls-files | wc -l`); generated/vendored directories; and COMMITTED search noise —
+  minified bundles, `__snapshots__`, large JSON/CSV fixtures, generated API clients. Gitignored
+  build output needs nothing (ripgrep already skips it); committed noise is what leaks.
 - **Commands** (run each one; broken ones are flagged here and fixed via the step-4
   proposal, or discarded): test, lint,
   typecheck/analyze, format, build, dev/run, migrations, codegen. Sources: manifest scripts,
@@ -52,7 +54,9 @@ Hard rules:
   `.cursor/rules/`, `.windsurfrules`, `.windsurf/rules/`, `.clinerules`, `.devin/rules/`,
   `.github/copilot-instructions.md`, `.mcp.json`, nested `CLAUDE.md` files in subdirectories.
 - **Ecosystem**: `claude plugin marketplace list` (is `dev-plugins` or another relevant
-  marketplace registered?), `claude plugin list`, `claude mcp list`.
+  marketplace registered?), `claude plugin list` — including its "Synced from claude.ai"
+  section (`<name>@synced`: plugins the user's claude.ai account pushes into every session) —
+  and `claude mcp list`.
 - **Docs**: README/ARCHITECTURE/CONTRIBUTING — read them; config points to them, never
   duplicates them into CLAUDE.md. Diff the README against the skeleton in
   `references/templates.md`: missing sections and commands proven wrong become step-3 work.
@@ -72,8 +76,10 @@ keep / tighten / move / add / retire — retire is always shown to the user, nev
   the lockfiles.
 - **Budget**: the root instruction file — CLAUDE.md plus any @-imported AGENTS.md — stays
   ≤ ~60 lines for a typical repo (hard cap 150; official guidance
-  is < 200). Only always-true, always-needed facts: what the project is, layout map,
-  verified commands, hard do/don'ts. Litmus test per line: *would removing it cause Claude
+  is < 200). Only always-true, always-needed facts: what the project is (one line), verified
+  commands, hard do/don'ts, and locations an agent could not find by searching. Directory
+  maps and stack overviews are derivable — 2026 studies found them unhelpful and `/doctor`
+  trims them. Litmus test per line: *would removing it cause Claude
   to make mistakes? If not, cut it.* Include only the official best-practices categories:
   non-guessable commands, non-default style rules, testing instructions, repo etiquette,
   env quirks, architectural decisions. Never include: what reading the code already shows,
@@ -92,7 +98,11 @@ keep / tighten / move / add / retire — retire is always shown to the user, nev
   is never a reason to cut anything from `AGENTS.md` — that file is read by Codex, Antigravity
   and Cursor, none of which load Claude's global memory.
 - **Other-tool configs**: `AGENTS.md` present → root CLAUDE.md becomes `@AGENTS.md` import
-  plus Claude-specific deltas below it (one shared source for all agents). `.cursorrules`
+  plus Claude-specific deltas below it (one shared source for all agents). Claude Code reads a
+  bare `AGENTS.md` natively (≥ 2.1.277), but only while no `CLAUDE.md`/`CLAUDE.local.md`
+  exists on the path — the gitignored `CLAUDE.local.md` from the baseline would silently turn
+  that off — so the explicit import stays: it works on every surface and never loads twice.
+  Maintainer-only notes go in `<!-- -->` comments, which are stripped before loading. `.cursorrules`
   & co. → merge their still-true content into the shared files; leave the originals alone
   (`/init` with `CLAUDE_CODE_NEW_INIT=1` also reads AGENTS.md/Windsurf/Cline/Devin rules
   natively — this protocol supersedes it, but mention it for quick bootstraps).
@@ -121,7 +131,7 @@ derived from the repo's own evidence.
 
 | Block | Contents | Budget |
 |---|---|---|
-| `AGENTS.md` (root, canonical) | identity, layout map, verified commands, hard rules, engineering standards | ≤ ~60 lines |
+| `AGENTS.md` (root, canonical) | identity, verified commands, non-derivable rules, non-obvious locations (optional), engineering standards | ≤ ~60 lines |
 | `CLAUDE.md` (root, thin) | `@AGENTS.md` import, Claude-only deltas, maintenance block | ≤ ~10 lines |
 | `README.md` | human usage docs: always created for new projects, non-destructively updated for existing ones | not context-loaded — thorough beats terse |
 | `.claude/rules/<topic>.md` | per-language/area conventions derived from observed code, `paths:`-scoped | ≤ ~40 lines each |
@@ -167,7 +177,9 @@ minus lines this repo's own config files already cover (never counting anyone's 
 ### Architecture principles (selective, auditable)
 
 Run the selection protocol in the `architecture` skill's `references/principles-catalog.md`
-against the step-1 classification: grade each candidate principle `adopt` (code already
+(`~/.claude/skills/architecture/…` once installed, `global/skills/architecture/…` in the
+claude-code-setup repo — the skill is manual-only, so read the file directly) against the
+step-1 classification: grade each candidate principle `adopt` (code already
 follows it → verifiable repo rule) / `propose` (high-value gap, user decides) / `discard`
 (one-line reason). Any subset is valid, including none. Every kept principle is rewritten
 naming this repo's real directories/modules — never a bare principle name. Destination:
@@ -210,7 +222,9 @@ Go service → `go` · Android → `android-kotlin` · Next.js → `react-nextjs
 mobile, any framework) → `ux` · a datastore the repo owns (schema, migrations, ORM) →
 `databases` · `Dockerfile` / compose / K8s manifests in the repo → `docker-kubernetes`.
 The official code-intelligence (LSP) plugin for the project's language goes through the
-compatibility-checked batched question below.
+compatibility-checked batched question below. Plugins synced from claude.ai stay off at user
+scope (`"<name>@synced": false`); a project whose stack matches one (e.g. CockroachDB →
+`cockroachdb@synced`, Auth0 → `auth0@synced`) sets it `true` in its own `.claude/settings.json`.
 
 Third-party additions (skills, plugins, MCP servers) follow a two-tier rule:
 official/curated marketplaces install after the compatibility check; community/unvetted
@@ -280,6 +294,10 @@ new-project interview already settled:
 - Browser-testable UI (Next.js / React Native / Flutter web) →
   offer `playwright@claude-plugins-official`. Auth/payments/PII surface → offer
   `security-guidance@claude-plugins-official`.
+- Step-1 found COMMITTED search noise → offer a root `.ignore` listing those globs
+  (templates § Search-noise ignore). `permissions.deny` blocks `Read`, not `Grep`, and
+  `.gitignore` by definition does not cover committed files — so without it every search keeps
+  hitting them. Never offer it for gitignored build output: ripgrep already skips that.
 - Brand-new project → README language.
 - .NET only → unix-first (`Makefile`) or Windows-first (`scripts/*.ps1`) team.
 
@@ -310,8 +328,12 @@ approved.
   `.codex/config.toml` / `.codex/hooks.json` parse cleanly.
 - `/doctor` reports no configuration issues for the project.
 - Tell the user to open a fresh session and check `/context` (real cost) and that routine
-  commands no longer prompt for permission; after a few days, `/usage` shows which skills,
-  subagents, plugins and MCP servers actually consume tokens — retire what goes unused.
+  commands no longer prompt for permission, then run `/doctor prompt-audit` (stale paths or
+  commands, contradicting files, patterns written for older models). After a few days,
+  `/skill-doctor` lists each skill's listing cost and use count, and `claude plugin details
+  <name>` a plugin's always-on cost — retire what goes unused. Measured on CLI 2.1.284 (not
+  documented): skills and upfront tool schemas share one startup floor, so pruning buys
+  relevance and untruncated descriptions rather than a smaller `/context` total.
 - Suggest the commit (Conventional Commits style, e.g. `chore: add claude code project
   config`); do not commit unless asked.
 

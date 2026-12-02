@@ -1,6 +1,7 @@
 ---
 name: architecture
 description: Decision framework for architecture and design patterns — vertical slices vs layered vs hexagonal vs modular monolith, when a pattern earns its place — plus the per-project-type principles catalog used by setup-project. Use when starting a project, restructuring modules, or justifying a pattern choice.
+disable-model-invocation: true
 ---
 
 # Architecture decision framework
