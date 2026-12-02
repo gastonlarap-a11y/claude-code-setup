@@ -31,8 +31,14 @@ maps and stack overviews are derivable: agents re-discover them and `/doctor` tr
   real directories, e.g. "dependency direction is src → libs, never back">
 - <max ~6 bullets; delete this section if no principle survived selection>
 
+## Plans
+<optional — only when step 1 found multi-session work (migrations, large features). DELETE otherwise.>
+- Work spanning sessions gets a checked-in plan in `docs/exec-plans/active/<slug>.md`
+  (skeleton below); update its progress log as you go, move it to `completed/` when done.
+
 ## Engineering standards
 - Every feature ships with its tests. Run <lint> + <typecheck> + <test> before declaring work done; report real results.
+- A change touching 3+ files gets an independent review before it is declared done — a fresh context, not the author's (Claude Code: `/code-review`) — and its findings are fixed or reported.
 - Handle errors explicitly at boundaries; never swallow exceptions or ignored error returns.
 - No speculative abstractions: introduce a pattern only for a problem this repo has, and say which and why.
 - Ambiguous request → ask targeted questions first. Requested approach wrong or beatable → say why and let the requester choose before proceeding.
@@ -134,6 +140,27 @@ Rejected: <alternative and the one-line reason it lost>.
 
 ## Decisions
 - <date> — <decision>: <why, and what was rejected>
+```
+
+## docs/exec-plans/active/<slug>.md (only with the AGENTS.md `## Plans` section)
+
+A fresh session starts with no memory of the last one; this file is the handoff. Small
+changes need no plan — this is for work an agent cannot finish in one context.
+
+```markdown
+# <Goal in one line>
+
+Acceptance: <observable checks that mean done — commands that must pass, behavior to see>
+
+## Steps
+- [ ] <step> — <file/area>
+- [ ] <step>
+
+## Progress log
+- <date> — <what was done, what is next, anything the next session must not redo>
+
+## Decisions
+- <date> — <decision>: <why, what was rejected>
 ```
 
 ## Makefile (Go · Flutter single-app · .NET compound workflows, unix-first)
@@ -311,11 +338,16 @@ spawning on every edit — scope it to the files the tool actually handles.
 paths:
   - "src/api/**/*.ts"
 ---
+<!-- origin: <date> — <failure observed / correction repeated, or "written up front">
+     review-by: <date ~3 months out> — re-test with the rule removed; retire if not needed -->
 
 # <Area> rules
 - <convention observed in the codebase, stated so it is verifiable>
 - <max ~10 bullets>
 ```
+
+The `<!-- -->` provenance line is stripped before loading, so it costs no tokens; it is what
+lets a later audit tell a rule that answers a real failure from one written just in case.
 
 ## .claude/skills/<procedure>/SKILL.md
 

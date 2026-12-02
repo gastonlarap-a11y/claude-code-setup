@@ -45,6 +45,33 @@ say "Harness — what this configuration gives you"
 say "Config root: $ROOT"
 [ -n "$FILTER" ] && say "Filter: '$FILTER'"
 
+# --- 0. installed version vs the source checkout --------------------------------------
+# ~/.claude is a copy written by install.sh/.ps1, which stamp .harness-version. A machine
+# that skipped a re-run keeps old hooks and rules silently; this is where it shows.
+STAMP="$ROOT/.harness-version"
+if [ -z "$FILTER" ] && [ -f "$STAMP" ]; then
+  stamp_get() { sed -n "s/^$1=//p" "$STAMP" | head -n1; }
+  installed_commit="$(stamp_get commit)"
+  installed_source="$(stamp_get source)"
+  say "Installed: release $(stamp_get release) · commit $installed_commit · $(stamp_get installed)"
+  base="${installed_commit%-dirty}"
+  if [ -n "$installed_source" ] && [ "$base" != unknown ] \
+     && git -C "$installed_source" rev-parse --git-dir >/dev/null 2>&1; then
+    source_head="$(git -C "$installed_source" rev-parse --short HEAD 2>/dev/null)"
+    if behind="$(git -C "$installed_source" rev-list --count "$base..HEAD" 2>/dev/null)"; then
+      if [ "$behind" = 0 ]; then
+        say "Up to date with $installed_source ($source_head)."
+      else
+        say "STALE: $behind commit(s) behind $installed_source ($source_head) — re-run install.sh / install.ps1."
+      fi
+    else
+      say "STALE: installed commit is not in $installed_source's history — re-run install.sh / install.ps1."
+    fi
+  fi
+elif [ -z "$FILTER" ] && [ "$ROOT" = "${CLAUDE_HOME:-$HOME/.claude}" ]; then
+  say "Installed version unknown (no .harness-version: installed before 2026-12) — re-run install.sh / install.ps1."
+fi
+
 # --- 1. skills ----------------------------------------------------------------------
 manual="" ; auto=""
 for f in "$ROOT"/skills/*/SKILL.md; do

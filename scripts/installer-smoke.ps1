@@ -26,6 +26,17 @@ Remove-Item Env:CLAUDE_LANGUAGE -ErrorAction SilentlyContinue
 Write-Host '== run 1: fresh install (no backup expected, manifest written) =='
 & $Installer
 if (-not (Test-Path (Join-Path $env:CLAUDE_HOME '.install-manifest'))) { Fail 'manifest not created' }
+$StampPath = Join-Path $env:CLAUDE_HOME '.harness-version'
+if (-not (Test-Path $StampPath)) { Fail '.harness-version not written' }
+Assert-NoBom $StampPath
+$StampLines = [IO.File]::ReadAllLines($StampPath)
+$ExpectedRelease = ''
+foreach ($line in [IO.File]::ReadAllLines((Join-Path $RepoRoot 'CHANGELOG.md'))) {
+    if ($line -match '^## \[([0-9][^\]]*)\]') { $ExpectedRelease = $Matches[1]; break }
+}
+if ($StampLines -notcontains "release=$ExpectedRelease") { Fail ".harness-version release is not $ExpectedRelease" }
+if ($StampLines -notcontains "source=$RepoRoot") { Fail '.harness-version source is not the checkout' }
+if (-not ($StampLines | Where-Object { $_ -match '^commit=.+' })) { Fail '.harness-version has no commit' }
 if (Get-ChildItem -Path $env:CLAUDE_HOME -Directory -Filter '.backup-*' -Force -ErrorAction SilentlyContinue) {
     Fail 'backup created on a fresh install'
 }

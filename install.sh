@@ -47,6 +47,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     lang_preview="$(sed -n 's/^CLAUDE_LANGUAGE=//p' "$DEST/.install-profile" | tail -n 1)"
   fi
   echo "  would apply language: ${lang_preview:-spanish (default)}"
+  echo "  would stamp: $DEST/.harness-version (release + commit of this checkout)"
   echo "  would register: MCP servers from global/mcp-servers.json (user scope), dev-plugins marketplace, plugins from plugins.txt"
   exit 0
 fi
@@ -96,6 +97,23 @@ if [ -f "$MANIFEST" ]; then
   find "$DEST/skills" "$DEST/agents" "$DEST/hooks" "$DEST/rules" -type d -empty -delete 2>/dev/null || true
 fi
 printf '%s\n' "$new_manifest" > "$MANIFEST"
+
+# --- Installed-version stamp ---------------------------------------------------
+# ~/.claude is a COPY: a machine that skips a re-run keeps old hooks and rules with no
+# sign of it. The stamp lets /harness (show.sh) compare the install against the source
+# checkout. Same key=value format as install.ps1 writes.
+harness_commit="$(git -C "$SRC" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+if [ "$harness_commit" != unknown ] && [ -n "$(git -C "$SRC" status --porcelain 2>/dev/null)" ]; then
+  harness_commit="$harness_commit-dirty"
+fi
+harness_release=""
+if [ -f "$SRC/CHANGELOG.md" ]; then  # absent in a partial kit copy; pipefail would abort
+  harness_release="$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' "$SRC/CHANGELOG.md" | head -n 1)"
+fi
+printf 'release=%s\ncommit=%s\nsource=%s\ninstalled=%s\n' \
+  "${harness_release:-unknown}" "$harness_commit" "$SRC" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  > "$DEST/.harness-version"
+echo "  stamped: $DEST/.harness-version (release ${harness_release:-unknown}, commit $harness_commit)"
 
 command -v jq >/dev/null 2>&1 \
   || echo "  WARNING: jq not found — statusline will be minimal. Install: brew install jq (macOS) / winget install jqlang.jq (Windows) / sudo apt install jq (Linux)."

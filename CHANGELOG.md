@@ -10,6 +10,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
 ## [Unreleased]
 
 ### Added
+- `HARNESS-LEDGER.md` + `scripts/check-ledger.sh` (CI + `verify` + Stop gate): every
+  path-scoped rule and guard hook records the failure it answers, when to retire it and a
+  `Review by` date. Missing entries and entries for deleted controls fail; past-due dates warn.
+  Writing the ledger surfaced that all six global language rules were written up front, with
+  no recorded failure — they are the first re-test candidates (the 2026-12-02 eval baseline
+  already shows the bare model meeting some of the same conventions).
+- `setup-project`: rule skeletons carry a token-free `<!-- origin · review-by -->` line and
+  the audit re-tests rules that lack it or are past due; the engineering-standards block asks
+  for an independent review (`/code-review` in Claude Code) on 3+-file changes; an optional
+  `docs/exec-plans/` convention (+ AGENTS.md `## Plans`) gives multi-session work a
+  checked-in handoff.
+- Installers stamp `~/.claude/.harness-version` (release, commit, source checkout, time);
+  `/harness` reports `Up to date`, `STALE: N commit(s) behind` or `version unknown`, so a
+  machine that skipped a re-run is visible. Asserted by both smoke matrices.
 - Guard hooks are tested for BEHAVIOR in both directions: `scripts/test-hooks.sh` (bash
   guards, Claude/Codex and Antigravity dialects) and `scripts/test-hooks.ps1` (the PowerShell
   ports, under Windows PowerShell 5.1 in `installer-smoke.yml`) run the shared cases in
@@ -146,6 +160,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
 - `github-new-repo` skill, rescued from `~/.claude/skills/` where it lived unversioned.
 
 ### Fixed
+- `guard-shell-edit` (`.sh` + `.ps1`) denied commands that only READ a source file and
+  redirected elsewhere (`jq … plugins/x/plugin.json > "$TMPDIR/…"`): with a redirect or `tee`
+  as the write signal it now judges only the destination path, and a destination behind an
+  unresolvable shell variable fails open (`$PWD`/`$CLAUDE_PROJECT_DIR` stay checked). Six new
+  cases in `hook-cases.json` pin both directions.
+- `AGENT-INSTALL.md` step 9 still said 17 plugins and 5 domain plugins — 19 and 7.
 - Plugin counts in `README.md` and `AGENT-INSTALL.md` § Verify said 17 (12 personal) after
   `databases` and `docker-kubernetes` joined — 19 (14). The `new-plugin` skill now lists the
   discovery wiring no CI check covers: the `setup-project` plugin mapping and these counts.

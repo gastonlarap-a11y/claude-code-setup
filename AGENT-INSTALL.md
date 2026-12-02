@@ -61,6 +61,8 @@ This does, idempotently:
    `.ps1` ports.
 3. Prunes orphans via `~/.claude/.install-manifest`: files shipped by a previous run but
    no longer in the repo are removed (manifest-listed paths only — user files survive).
+   Then stamps `~/.claude/.harness-version` (release, commit, source checkout, time) so
+   `/harness` can tell whether this machine runs the repo's current config.
 4. Applies `CLAUDE_LANGUAGE` (if set or persisted) to the copied `settings.json` and
    `CLAUDE.md` — see "Response language" above.
 5. Registers the guards for the other agent CLIs — `~/.codex/hooks.json` (Codex shares
@@ -80,9 +82,9 @@ This does, idempotently:
 8. Registers this repo as the `dev-plugins` marketplace
    (`claude plugin marketplace add <this repo>`).
 9. Installs the plugins listed in `plugins.txt` (official LSPs + expo + the 7 stack
-   plugins + the 5 domain plugins: api-design, bots, realtime, background-jobs, ux) and
-   then re-applies the `enabledPlugins` block from `global/settings.json`, leaving **all
-   17 installed and disabled**. Nothing is enabled globally: a language server loaded in a
+   plugins + the 7 domain plugins: api-design, bots, realtime, background-jobs, ux,
+   databases, docker-kubernetes) and then re-applies the `enabledPlugins` block from
+   `global/settings.json`, leaving **all 19 installed and disabled**. Nothing is enabled globally: a language server loaded in a
    project of another language is pure context cost. The re-apply is not redundant —
    `claude plugin install` turns a plugin on unless its manifest sets
    `defaultEnabled: false`, which the official LSP and expo plugins do not.
@@ -119,7 +121,9 @@ If `install.sh` fails at any step, perform that step manually (the script is sho
   redirection into a `.ts`/`.cs`) must be denied by `guard-shell-edit.sh`, which tells the
   model to use Edit/Write instead; the same command aimed at `$TMPDIR` or `dist/` passes.
 - `/harness` lists every skill, guard, rule and plugin — the catalogue is generated from the
-  installed files, so it doubles as a check that the install landed.
+  installed files, so it doubles as a check that the install landed. Its first lines must
+  read `Up to date with <this repo>`; `STALE` or `Installed version unknown` means this
+  machine needs a re-run.
 - Editing `~/.claude/settings.json` from OUTSIDE the session while one runs must append a
   line to `~/.claude/config-audit.log` (ConfigChange audit hook).
 
@@ -182,10 +186,11 @@ teammate's machine): follow `AGENT-PROJECT-SETUP.md` instead of this file.
 - Every run first snapshots the files it replaces into `~/.claude/.backup-<timestamp>/`
   (last 3 kept). Rollback: `cp -R ~/.claude/.backup-<ts>/. ~/.claude/` and open a new
   session.
-- Machine-local installer state: `~/.claude/.install-profile` (language) and
-  `~/.claude/.install-manifest` (copied-file list used to prune renamed/removed items).
+- Machine-local installer state: `~/.claude/.install-profile` (language),
+  `~/.claude/.install-manifest` (copied-file list used to prune renamed/removed items) and
+  `~/.claude/.harness-version` (what was installed, from which checkout).
 - Uninstall: delete the paths listed in `~/.claude/.install-manifest` plus the
-  `.install-*` and `.backup-*` entries; then `claude plugin marketplace remove
+  `.install-*`, `.harness-version` and `.backup-*` entries; then `claude plugin marketplace remove
   dev-plugins`, uninstall the `plugins.txt` plugins, and remove each server declared in
   `global/mcp-servers.json` (`claude mcp remove <name> --scope user`). Anything not in the
   manifest was not created by the installer — leave it.

@@ -53,6 +53,9 @@ jobs:
       - name: Permission rules can match (no wildcard + ':*' prefix mix)
         run: bash scripts/check-permission-rules.sh
 
+      - name: Harness ledger (every rule and guard has a reason and a review date)
+        run: bash scripts/check-ledger.sh
+
       # v3 (v2 is deprecated: Node 20 leaves GitHub runners Sept 2026). On push events it
       # scans only the pushed commit range — the fetch-depth: 0 checkout above lets that
       # range resolve. GITLEAKS_LICENSE is only needed for organization accounts.
