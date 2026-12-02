@@ -29,25 +29,31 @@ if (-not $cmd) { Write-Allow }
 
 $exts = 'cs|ts|tsx|js|jsx|mjs|cjs|json|md|csproj|props|targets|go|kt|kts|dart|py|rb|java|swift|rs|vue|svelte|css|scss|html'
 
-# 1. Is this a file-writing command? Redirections only count when aimed at a source file,
-#    so `cmd > $null` and `2>&1` never match.
-$writeSignal = $false
-if ($cmd -match "write_text\s*\(|\.writeFileSync|open\s*\([^)]*[`"'][wa]|sed\s+-i|(^|\s)tee\s") {
-    $writeSignal = $true
-} elseif ($cmd -match ">>?\s*[`"']?[^\s|&;<>]*\.($exts)([`"']|\s|$)") {
-    $writeSignal = $true
+# 1. Which files could this command write? (same logic as guard-shell-edit.sh)
+#    - in-place writers (write_text, writeFileSync, open(...'w'), sed -i) take their target
+#      as an argument, so every source file the command mentions is a candidate;
+#    - redirections and tee write ONLY to the path right after `>`/`>>`/`tee`; a source file
+#      the command merely reads is not a target. `> $null` and `2>&1` never qualify.
+if ($cmd -match "write_text\s*\(|\.writeFileSync|open\s*\([^)]*[`"'][wa]|sed\s+-i") {
+    $targets = [regex]::Matches($cmd, "[A-Za-z0-9_.~`$@{}/\\-]+\.($exts)") | ForEach-Object { $_.Value }
+} else {
+    $targets = [regex]::Matches($cmd, "(>>?|(^|\s)tee(\s+-a)?)\s*[`"']?(?<path>[^\s|&;<>`"']+)") |
+        ForEach-Object { $_.Groups['path'].Value } |
+        Where-Object { $_ -match "\.($exts)$" }
 }
-if (-not $writeSignal) { Write-Allow }
-
-# 2. Which source files does it mention? All generated/temp -> legitimate tooling work.
-$targets = [regex]::Matches($cmd, "[A-Za-z0-9_.~`$@{}/\\-]+\.($exts)") | ForEach-Object { $_.Value }
 if (-not $targets) { Write-Allow }
+
+# 2. If every target is a generated/temp path, the write is legitimate tooling work.
 
 $exempt = '(^|[/\\])(dist|build|out|bin|obj|target|coverage|node_modules|vendor|\.git|\.next|\.venv|__pycache__|scratchpad)([/\\]|$)|^/tmp/|^/private/tmp/|^/var/folders/|\$TMPDIR|\$\{TMPDIR|\$env:TEMP|[A-Za-z]:\\Users\\[^\\]+\\AppData\\Local\\Temp'
 
 $protected = $null
 foreach ($t in $targets) {
     if ($t -match $exempt) { continue }
+    # A path behind a variable cannot be resolved from the command text. $PWD and
+    # $CLAUDE_PROJECT_DIR point into the repo, so they stay checked; any other variable is
+    # unknowable here - fail-open.
+    if ($t.StartsWith('$') -and $t -notmatch '^\$(\{)?(PWD|CLAUDE_PROJECT_DIR)\b') { continue }
     $protected = $t
     break
 }

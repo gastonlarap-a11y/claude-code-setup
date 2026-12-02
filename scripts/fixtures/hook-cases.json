@@ -41,6 +41,12 @@
     { "hook": "guard-shell-edit", "expect": "allow", "command": "echo '{}' > \"$TMPDIR/out.json\"" },
     { "hook": "guard-shell-edit", "expect": "allow", "command": "cat src/app.ts" },
     { "hook": "guard-shell-edit", "expect": "allow", "command": "grep -rn TODO src/ > todo.log" },
-    { "hook": "guard-shell-edit", "expect": "allow", "raw": "{\"tool_input\": {}}" }
+    { "hook": "guard-shell-edit", "expect": "allow", "raw": "{\"tool_input\": {}}" },
+    { "hook": "guard-shell-edit", "expect": "allow", "command": "jq 'del(.defaultEnabled)' plugins/go/plugin.json > \"$TMPDIR/plugin.json\"" },
+    { "hook": "guard-shell-edit", "expect": "allow", "command": "jq . src/config.json > \"$work_dir/config.json\"" },
+    { "hook": "guard-shell-edit", "expect": "allow", "command": "cat src/app.ts > /tmp/app-copy.ts" },
+    { "hook": "guard-shell-edit", "expect": "deny",  "command": "jq '.version = \"2\"' package.json > src/version.json" },
+    { "hook": "guard-shell-edit", "expect": "deny",  "command": "cat header.md >> \"$PWD/README.md\"" },
+    { "hook": "guard-shell-edit", "expect": "deny",  "command": "echo x | tee -a docs/guide.md" }
   ]
 }
