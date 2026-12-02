@@ -15,11 +15,13 @@ Run from the repo root. Report each real result; a single failure means the work
    On a feature branch also: `bash scripts/check-plugin-version-bump.sh origin/main`.
 3. Shell lint: `shellcheck install.sh scripts/*.sh global/hooks/*.sh global/hooks/lib/*.sh global/skills/*/*.sh global/statusline.sh`
    Local green does NOT guarantee CI green: `ubuntu-latest` ships a different shellcheck than
-   the Mac's, and it flags checks the newer one dropped (SC2015 on `A && B || C` is the one
-   that has bitten). Prefer explicit `if`/`then` over `A && B || C` so both versions agree.
+   the Mac's, and it flags checks the newer one dropped (SC2015 — the write-time rule lives in
+   `.claude/rules/shell-scripts.md`).
 4. PowerShell lint: needs `pwsh` (not installed on the Mac — CI's PSScriptAnalyzer step in
    `validate.yml` covers it; on Windows run `Invoke-ScriptAnalyzer` as that step does,
    excluding `PSAvoidUsingWriteHost`, plus `PSAvoidUsingEmptyCatchBlock` for hooks/statusline).
 5. For each changed plugin: `claude plugin validate ./plugins/<name> --strict`.
 6. Installer changes only: the real-execution smoke matrix runs in CI
    (`installer-smoke.yml`); locally you can preview with `./install.sh --dry-run`.
+7. Secret scanning (gitleaks) runs only in CI — not installed on the Mac; say so when
+   reporting instead of implying it passed.

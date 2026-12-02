@@ -80,19 +80,29 @@
       "Edit(**/pnpm-lock.yaml)",
       "Edit(**/yarn.lock)",
       "Edit(**/go.sum)",
-      "Bash(*DROP DATABASE*:*)",
-      "Bash(*DROP TABLE*:*)"
+      "Bash(*DROP DATABASE*)",
+      "Bash(*DROP TABLE*)"
     ]
   },
-  "model": "opus[1m]",
-  "fallbackModel": ["claude-opus-5", "claude-sonnet-5"],
+  "model": "opus",
+  "fallbackModel": ["sonnet"],
   "language": "spanish",
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
   },
-  "attribution": {
-    "commit": "",
-    "pr": ""
+  "attribution": false,
+  "skillOverrides": {
+    "docs": "name-only",
+    "docx": "name-only",
+    "google-workspace": "name-only",
+    "import-memory": "name-only",
+    "learn": "name-only",
+    "mcp-builder": "name-only",
+    "morning": "name-only",
+    "pdf": "name-only",
+    "pptx": "name-only",
+    "skill-creator": "name-only",
+    "xlsx": "name-only"
   },
   "sandbox": {
     "enabled": true,
@@ -193,7 +203,10 @@
     "background-jobs@dev-plugins": false,
     "ux@dev-plugins": false,
     "databases@dev-plugins": false,
-    "docker-kubernetes@dev-plugins": false
+    "docker-kubernetes@dev-plugins": false,
+    "cockroachdb@synced": false,
+    "auth0@synced": false,
+    "cowork-plugin-management@synced": false
   },
   "effortLevel": "high",
   "theme": "dark"

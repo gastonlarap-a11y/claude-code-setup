@@ -31,7 +31,7 @@ con config existente que se preserva y afina) dejándolo auto-mejorable.
 | Ruta | Qué es | Para qué me sirve |
 |---|---|---|
 | `global/CLAUDE.md` | Instrucciones globales → `~/.claude/CLAUDE.md` | Reglas siempre activas: español/inglés, nunca asumir, investigar proactivamente, VCS por CLI (gh / az devops), autoría limpia |
-| `global/settings.json` | Settings → `~/.claude/settings.json` | Modelo + `fallbackModel`, idioma, `attribution` vacía (autoría limpia determinista), sandbox nativo (protege `~/.ssh`/`~/.aws` a nivel OS + allowlist de red estricta), ~54 permisos pre-aprobados (incluidos `Read`/`Edit`/`Write`/`MultiEdit`, para que editar no salga más caro que abrir una shell), deny-list (rm -rf, force push, `.env*`, secretos, llaves SSH, `.git/` y lockfiles), hooks, statusline, env (modelo de subagentes: Sonnet), qué plugins están activos |
+| `global/settings.json` | Settings → `~/.claude/settings.json` | Modelo + `fallbackModel` (alias, nunca quedan viejos), idioma, `attribution: false` (autoría limpia determinista, también sin link de sesión), plugins sincronizados desde claude.ai apagados (`<name>@synced: false`) y `skillOverrides` para las skills de claude.ai sin uso, sandbox nativo (protege `~/.ssh`/`~/.aws` a nivel OS + allowlist de red estricta), ~54 permisos pre-aprobados (incluidos `Read`/`Edit`/`Write`/`MultiEdit`, para que editar no salga más caro que abrir una shell), deny-list (rm -rf, force push, `.env*`, secretos, llaves SSH, `.git/` y lockfiles), hooks, statusline, env (modelo de subagentes: Sonnet), qué plugins están activos |
 | `global/rules/` | Reglas por lenguaje (`paths:`) → `~/.claude/rules/` | ts/go/kotlin/dart/java/csharp: cargan SOLO al tocar archivos de ese lenguaje |
 | `global/hooks/` | Hooks → `~/.claude/hooks/` | `format-on-edit.sh` (autoformato), `filter-test-output.sh`+`run-test-filtered.sh` (solo fallos de tests al contexto — gran ahorro), `guard-shell-edit.sh` (bloquea reescribir archivos fuente vía shell: heredocs de python, `sed -i`, redirecciones — obliga a usar Edit/Write, que manda un diff en vez del archivo entero), `guard-git-push.sh` (bloquea push directo a main/master), `guard-git-add-all.sh` (bloquea staging masivo `-A`/`.`), `audit-config-change.sh` (auditoría de cambios de settings/skills → `~/.claude/config-audit.log`), `notify-os.sh` (notificaciones del SO, **opt-in** — snippet abajo). Los tres guards comparten `hooks/lib/agent-io.sh`, que detecta el dialecto del agente, así que el mismo script sirve a Claude Code, Codex y Antigravity (`install.sh` los registra en los tres). Todos con puerto PowerShell nativo (`.ps1`) que `install.ps1` cablea cuando no hay bash |
 | `global/statusline.sh` / `.ps1` | Statusline → `~/.claude/` | Barra con % de contexto usado y % del límite 5h (la variante bash necesita `jq`; el puerto PowerShell no) |
@@ -54,20 +54,37 @@ con config existente que se preserva y afina) dejándolo auto-mejorable.
 
 El diseño sigue la regla oficial de costo de contexto:
 
-1. **Siempre cargado (barato)**: `CLAUDE.md` (~37 líneas, con techo verificado en CI) + descripciones de skills de plugins habilitados. Nada más.
+1. **Siempre cargado (barato)**: `CLAUDE.md` (~37 líneas, con techo verificado en CI) + descripciones de las skills invocables por el modelo (globales y de plugins habilitados). Nada más.
 2. **Carga al tocar archivos**: `rules/` por lenguaje (`paths:`).
 3. **Carga al usarse**: cuerpo de cada skill; sus `references/*.md` solo si el tema lo pide.
-4. **Cero costo hasta invocar**: skills manuales (`/research`, `/refresh-knowledge`, `/nestjs:new-module`).
+4. **Cero costo hasta invocar**: skills manuales (`disable-model-invocation: true`: `/harness`, `/architecture`, `/refresh-knowledge`, `/azure-deploy`) — su descripción ni siquiera entra al listado.
 5. **Contexto aislado**: la investigación corre en el subagente `docs-researcher` — tu conversación no se ensucia con páginas de docs.
 6. **Costo cero**: hooks (formateo, filtrado de tests) y guardrails de permisos.
 
 Por eso **nada se habilita globalmente** — tampoco los LSP: una sesión de Go jamás paga las
-skills de Flutter ni el language server de C#. Los 17 plugins se instalan apagados y cada
+skills de Flutter ni el language server de C#. Los 19 plugins se instalan apagados y cada
 proyecto enciende los suyos en su `.claude/settings.json` (siguiente sección); `/setup-project`
 hace ese mapeo. Detalle del instalador: `claude plugin install` enciende un plugin salvo que su
 manifiesto declare `defaultEnabled: false` — los oficiales (LSP, expo) no lo hacen, así que
 `install.sh` re-aplica el bloque `enabledPlugins` al terminar. Sin ese paso, los LSP volverían
 a encenderse solos en cada instalación.
+
+La misma regla cubre una segunda vía que no pasa por este marketplace: **los plugins que tu
+cuenta de claude.ai sincroniza** (`<name>@synced`, visibles en `claude plugin list` bajo
+"Synced from claude.ai") cargan en TODAS las sesiones de TODOS los proyectos. Medido el
+2026-09-28: `cockroachdb`, `auth0` y `cowork-plugin-management` aportaban 81 skills con 0 usos,
+3 agentes y 3 servidores MCP que fallaban al conectar, y llenaban el listado de skills hasta
+su tope (1% del contexto), truncando descripciones. Por eso `global/settings.json` los apaga a
+nivel usuario (siguen vivos en claude.ai/Cowork) y un proyecto que los necesite los enciende en
+su `.claude/settings.json`. Las skills de claude.ai sin uso (`pdf`, `xlsx`… algunas sincronizan
+siempre) quedan en `skillOverrides: "name-only"`: invocables por nombre, sin descripción.
+
+> **Qué se gana (y qué no):** al arrancar, el listado de skills y los esquemas de herramientas
+> integradas comparten un piso de ~17k tokens (medido con `claude -p "/context"` en 2.1.284; no
+> está documentado). Al recortar skills, Claude Code precarga más herramientas en vez de
+> diferirlas: el total no baja, pero cambia qué lo ocupa — herramientas listas y descripciones
+> relevantes completas en lugar de 81 skills que nunca se usan y riesgo de ruteo equivocado
+> (las de auth0 se disparan con "agrega login a mi app Android").
 
 > **Modelo de subagentes:** `global/settings.json` fija `env.CLAUDE_CODE_SUBAGENT_MODEL: sonnet`
 > — todos los subagentes (Explore/Plan/`docs-researcher`/…) corren en Sonnet heredando
@@ -90,12 +107,16 @@ viven en las secciones "Paso a paso" enlazadas.
 | `/refresh-knowledge [alcance]` | Re-verifica el conocimiento curado (recipes/references + claims de versión del propio repo) contra docs oficiales, actualiza, sube versiones (dual-bump), republica y reporta coste de tokens (`plugin details`) | ~1 vez al mes, o cuando `research` marque drift; alcance opcional: un plugin o skill concreto |
 | `/research <pregunta>` | Investiga la forma oficial ACTUAL de hacer algo (docs oficiales en la web) aislado en el subagente `docs-researcher`; vuelve con versión + snippet + fuente | Cualquier duda de API/versión de terceros — también se dispara sola por la regla global "research proactively" |
 | `/azure-deploy` | Deploy de aplicaciones en contenedor a Azure Container Apps vía Azure CLI | Solo bajo orden explícita (side-effectful; nunca se auto-invoca) |
+| `/architecture` | Marco de decisión de arquitectura (vertical slices vs capas vs hexagonal vs monolito modular) + el catálogo de principios por tipo de proyecto, que `setup-project` lee directamente por ruta | Al arrancar o reestructurar un proyecto, o para justificar un patrón. Manual desde 2026-09: 1 uso en 86 días no justificaba su descripción en cada sesión |
 
-**Skills globales automáticas** (cero costo hasta que el tema aparece; no requieren comando):
+`/harness`, `/architecture`, `/refresh-knowledge` y `/azure-deploy` llevan
+`disable-model-invocation: true`: no ocupan el listado de skills y solo corren cuando las
+escribes.
+
+**Skills globales automáticas** (su descripción está en cada sesión; el cuerpo carga cuando el tema aparece):
 
 | Skill | Se activa cuando |
 |---|---|
-| `architecture` | eliges estructura o patrones, arrancas/reestructuras un proyecto (su catálogo de principios lo usa `setup-project`) |
 | `ci-cd` | creas o modificas workflows de GitHub Actions, pipelines o deploys |
 | `research` | aparece superficie de terceros no cubierta por un skill ya cargado |
 | `post-merge-cleanup` | confirmas que un PR se mergeó, o una rama local queda `[gone]`: verifica el merge de verdad antes de borrar nada, poda y arranca desde un `main` fresco |
@@ -111,7 +132,7 @@ activo, `recipes` en los móviles, `auth`/`design`/`webhooks` (api-design), `pat
 
 | Comando | Qué hace | Cuándo |
 |---|---|---|
-| `bash install.sh` / `.\install.ps1` | Restaura `~/.claude/` completo: backup previo (últimos 3), copia, poda huérfanos por manifest, MCP data-driven con secretos, marketplace y plugins; idempotente | Máquina nueva o para propagar cambios de `global/` |
+| `bash install.sh` / `.\install.ps1` | Restaura `~/.claude/` completo: backup previo (últimos 3), copia, poda huérfanos por manifest, MCP data-driven con secretos, marketplace y plugins; idempotente. **Ojo:** `settings.json` se copia entero — hooks locales ajenos al repo, `effortLevel` o `model` guardados con `/model` se pierden (quedan en el backup) | Máquina nueva o para propagar cambios de `global/`. Para aplicar solo unas claves en una máquina ya configurada, merge quirúrgico con `jq` |
 | `--dry-run` / `-DryRun` | Preview de backup/copias/podas/idioma sin escribir nada | Antes de restaurar sobre una config existente |
 | `CLAUDE_LANGUAGE=<idioma>` | Fija el idioma de respuesta en la copia instalada y lo persiste por máquina | Primera instalación cuando no se quiere español |
 
@@ -124,7 +145,7 @@ activo, `recipes` en los móviles, `auth`/`design`/`webhooks` (api-design), `pat
 | `check-language-anchors.sh` | las anclas de idioma que reescriben los installers siguen en las fuentes |
 | `check-subagent-model.sh` | frontmatter de `global/agents/` vs `CLAUDE_CODE_SUBAGENT_MODEL` |
 | `check-templates.sh` | los esqueletos JSON/TOML de `setup-project` siguen siendo config válida |
-| `check-context-budget.sh` | el techo de lo siempre-cargado: `global/CLAUDE.md` ≤ 45 líneas (aviso a 40) y cada `rules/*.md` ≤ 40 |
+| `check-context-budget.sh` | el techo de lo siempre-cargado: `global/CLAUDE.md` ≤ 45 líneas (aviso a 40), descripciones de skills globales invocables por el modelo ≤ 3200 caracteres (las `disable-model-invocation: true` no cuentan: no entran al listado) y cada `rules/*.md` ≤ 40 |
 | `installer-smoke.sh` / `.ps1` | ejecución real de los installers: instalación fresca, idioma, poda, dry-run, ruta de fallo (y wiring `.ps1` en Windows) |
 
 **Flujo de plugins** (resumen — [paso a paso](#editar-y-publicar-un-plugin)):
@@ -133,6 +154,55 @@ en caliente) + `/reload-skills` (iterar sin reiniciar) · `claude plugin validat
 ./plugins/<name> --strict` · `claude plugin marketplace update dev-plugins` ·
 `claude plugin update <name>@dev-plugins` · `claude plugin details <name>` (coste de
 tokens por componente).
+
+### Limpieza de código: `/simplify`
+
+Esto **no lo aporta este repo**: viene en el binario de Claude Code (verificado en 2.1.224),
+así que está disponible en cualquier máquina sin instalar nada. Se documenta aquí para no
+reinventarlo con un skill propio ni con un plugin.
+
+| Comando | Qué hace | Cuándo usarlo |
+|---|---|---|
+| `/simplify [<target>]` | Lanza **4 agentes en paralelo**, uno por ángulo (reuse, simplification, efficiency, altitude), sobre los cambios; deduplica los hallazgos que apuntan a la misma línea o mecanismo, aplica los fixes y salta los que cambiarían comportamiento intencional o exigirían tocar fuera del diff | Al cerrar una tanda de código, antes de tests o de abrir el PR. Calidad, **no** corrección |
+| `/code-review` | Bugs de corrección | Cuando lo que buscas son fallos, no limpieza. Su propio prompt marca la frontera: *"You are improving the quality of the changed code, not hunting for bugs… Do not look for correctness bugs — that is what `/code-review` is for."* |
+
+Los cuatro ángulos, para decidir si aplica a un diff concreto sin ejecutarlo a ciegas:
+
+- **Reuse** — código nuevo que reimplementa algo que el repo ya tiene; grepea módulos
+  utilitarios y adyacentes al cambio, y nombra el helper existente a llamar.
+- **Simplification** — estado redundante o derivable, copy-paste con variación, anidamiento
+  profundo, código muerto que quedó atrás; nombra la forma más simple que hace lo mismo.
+- **Efficiency** — cómputo o I/O repetido, operaciones independientes corriendo en secuencia,
+  trabajo bloqueante añadido al arranque o a un hot path, y objetos de larga vida construidos
+  sobre closures que retienen el scope entero (fuga de memoria cuando ese scope guarda valores
+  grandes).
+- **Altitude** — si el cambio está a la profundidad correcta o es un parche frágil. Casos
+  especiales apilados sobre infraestructura compartida son la señal de que el fix no baja lo
+  suficiente: generaliza el mecanismo en vez de añadir otro caso especial.
+
+Tres formas de usarlo:
+
+```
+/simplify                      # sobre los cambios de la rama, antes de abrir el PR
+/simplify src/orders           # acotado, cuando el diff es grande y solo interesa una zona
+/simplify src/orders/order.service.ts
+```
+
+**Cuándo NO**: para cazar bugs de corrección (→ `/code-review`); sobre código que no tocaste
+(su alcance es el diff); esperando que arregle formato o lint — de eso ya se encargan el hook
+`format-on-edit` y el gate `verify-turn`.
+
+**Señal a vigilar en el resumen**: si no puede lanzar subagentes hace un único pase inline, y
+su prompt le obliga a declararlo (*"single-pass review done without the Task tool, not the full
+4-agent fan-out"*). Si lees esa frase, no corrió el fan-out completo.
+
+> **Por qué NO está el plugin `code-simplifier@claude-plugins-official`**: es un solo agente de
+> un pase que no cubre eficiencia ni altitud, y su prompt aplica el style guide interno de
+> Anthropic para TypeScript/React — incluido `avoid try/catch when possible`, que contradice la
+> regla global de manejar errores explícitamente en los boundaries. `/simplify` hace más y es
+> agnóstico de stack. (`pr-review-toolkit@claude-plugins-official` contiene ese mismo agente
+> más `code-reviewer`, `silent-failure-hunter`, `comment-analyzer`, `pr-test-analyzer`,
+> `type-design-analyzer` y `/review-pr`, por si algún día interesa el paquete completo.)
 
 ## Restaurar una máquina nueva
 
@@ -323,7 +393,8 @@ Destilado de [best-practices](https://code.claude.com/docs/en/best-practices) y
 - **Prompts específicos**: archivos concretos (`@ruta`), criterios de aceptación, patrones a
   imitar. Lo vago dispara escaneos anchos que queman contexto.
 - **Corrige temprano**: `Esc` para frenar, `Esc Esc`/`/rewind` para volver a un checkpoint.
-- **`/usage`**: atribuye consumo a skills/subagentes/plugins/MCP — retira lo que no se usa.
+- **`/usage`**: atribuye consumo a skills/subagentes/plugins/MCP; **`/skill-doctor`** da, por
+  skill, su coste en el listado y cuántas veces se usó — retira lo que no se usa.
 - **Effort por tarea**: `/effort` bajo para lo simple; keyword `ultrathink` en el prompt para
   razonamiento puntual sin cambiar la sesión.
 - **`/btw`** para preguntas laterales sin ensuciar el historial; **`/rename`** + `--resume`
@@ -331,11 +402,40 @@ Destilado de [best-practices](https://code.claude.com/docs/en/best-practices) y
 - **Permisos sin fricción**: allowlist de comandos rutinarios (ya en `global/settings.json`)
   o modo `auto` (clasificador aprueba lo seguro) para tareas confiables.
 
+### Por qué aquí no hay RAG ni indexación del repo
+
+Claude Code **no indexa ni vectoriza nada**. Recupera contexto con *agentic search*: Glob y
+Grep sobre ripgrep, decidiendo qué buscar y cuándo parar. Anthropic probó RAG en versiones
+tempranas y lo descartó porque la búsqueda agéntica *"outperformed everything. By a lot"*. No
+es una carencia que haya que suplir con un vector store por proyecto — es la decisión de diseño
+que ganó en sus propias mediciones. Tres consecuencias prácticas:
+
+- **No hay que excluir `dist/`, `build/` ni `node_modules/`**: ripgrep respeta `.gitignore` por
+  defecto. Lo que sí escapa es el ruido **commiteado** (bundles minificados, snapshots, fixtures
+  grandes, clientes generados) — para eso va un `.ignore` en la raíz, que `/setup-project`
+  ofrece cuando detecta ese ruido. Ojo: `permissions.deny` bloquea `Read`, **no** `Grep`; son
+  complementarios, no alternativas.
+- **El equivalente oficial al "repo map" es una skill de dominio, no un mapa en `AGENTS.md`.**
+  La doc de costes lo dice así: *"A skill could give Claude domain knowledge so it doesn't have
+  to explore… a 'codebase-overview' skill could describe your project's architecture, key
+  directories, and naming conventions."* — carga solo cuando hace falta. En el archivo siempre
+  cargado va únicamente lo **no derivable** (comandos que no se adivinan, trampas, zonas
+  prohibidas): los estudios de 2026 ([ETH Zürich](https://www.sri.inf.ethz.ch/publications/gloaguen2026agentsmd))
+  midieron que los overviews del repo en `AGENTS.md` no mejoran el éxito y suben el coste
+  ~20%, y `/doctor` los recorta. Es lo que genera `/setup-project`.
+- **"Docs frescas" no es vectorizar URLs**: es `/research` + el subagente `docs-researcher`,
+  que van a la fuente oficial en vivo y devuelven solo la sección relevante.
+
+> Cuidado al traducir consejos de blogs: `CONVENTIONS.md` + `aider --read` y `.aiderignore` son
+> de **Aider**; `.cursorrules` es de **Cursor** y está deprecado desde su 0.43 (su agente lo
+> ignora en silencio; ahora es `.cursor/rules/*.mdc`). Y el nombre `.ripgrepignore` que circula
+> **no existe**: ripgrep honra `.gitignore` → `.ignore` → `.rgignore`, en ese orden creciente
+> de prioridad.
+
 ## Novedades Claude Code 2026
 
-Verificado 2026-07 contra el [changelog](https://code.claude.com/docs/en/changelog) y
-[what's new](https://code.claude.com/docs/en/whats-new) oficiales — `/refresh-knowledge`
-mantiene esta lista al día:
+Verificado 2026-09-28 (CLI 2.1.284) contra el [changelog](https://code.claude.com/docs/en/changelog)
+y la doc oficial — `/refresh-knowledge` mantiene esta lista al día:
 
 - **Sandbox nativo de Bash** ([`/sandbox`](https://code.claude.com/docs/en/sandboxing)): aislamiento
   de archivos/red a nivel OS. Ya activo en `global/settings.json`: `sandbox.credentials` bloquea
@@ -348,15 +448,37 @@ mantiene esta lista al día:
   lo destructivo se bloquea. Complementa (no reemplaza) la allowlist.
 - **`/code-review`**: bugs de corrección a nivel de esfuerzo elegido; `--fix` aplica, `--comment`
   comenta el PR, `ultra` = revisión multi-agente en la nube.
-- **Observabilidad**: `/usage` (consumo por skill/subagente/plugin/MCP), `/doctor` (diagnóstico de
-  config), `/cd` (cambiar de directorio sin perder caché), `--safe-mode` (arrancar sin customizaciones).
-- **Modelos**: familia Claude 5 — Opus 5 con contexto de 1M (`opus[1m]`, el modelo primario en
-  `global/settings.json`), Fable 5 (alias `fable`, tier Mythos), Opus 5 (`claude-opus-5`, default de Claude Code desde 2.1.219;
-  `claude-opus-4-8` queda como linaje Bedrock/Vertex) y Sonnet 5 (contexto 1M). `/effort xhigh`,
-  fast mode 2x costo / 2.5x velocidad. `fallbackModel` (hasta 3 en cadena) ya configurado aquí:
-  `claude-opus-5` → `claude-sonnet-5`.
+- **[`/simplify`](#limpieza-de-código-simplify)**: la contraparte de calidad — 4 agentes en
+  paralelo (reuse, simplification, efficiency, altitude) sobre los cambios, deduplica y aplica.
+  Built-in y agnóstico de stack; no busca bugs, para eso está `/code-review`.
+- **Observabilidad**: `/usage` (consumo por skill/subagente/plugin/MCP), `/skill-doctor` (coste en
+  el listado y nº de usos por skill; corre también con `claude -p "/skill-doctor"`), `/doctor`
+  (diagnóstico de config; recorta de CLAUDE.md lo derivable del código), **`/doctor prompt-audit`**
+  (≥ 2.1.283: rutas o comandos obsoletos, archivos que se contradicen, patrones escritos para
+  modelos viejos), `/cd` (cambiar de directorio sin perder caché), `--safe-mode` (arrancar sin
+  customizaciones).
+- **Modelos**: familia 5.5 — alias `opus` = Opus 5.5 y `sonnet` = Sonnet 5.5, ambos con 1M de
+  contexto nativo (el sufijo `[1m]` ya no hace falta); `fable` = Fable 5.1 y `best` = Fable donde
+  exista. `global/settings.json` usa solo alias (`model: "opus"`, `fallbackModel: ["sonnet"]`,
+  hasta 3 en cadena) para no quedar fijado a una generación. `/effort xhigh`; fast mode (`/fast`):
+  hasta 2,5x más rápido, a $8/$40 por MTok en Opus 5.5 y solo con usage credits en suscripción.
 - **Skills/plugins**: `/reload-skills` sin reiniciar; skills de proyecto en `.claude/skills/` cargan
-  sin marketplace (≥ 2.1.157); `claude plugin init` para scaffolding; `disallowed-tools` en frontmatter.
+  sin marketplace (≥ 2.1.157); `claude plugin init` para scaffolding; `disallowed-tools` en
+  frontmatter. **`skillOverrides`** (`on` / `name-only` / `user-invocable-only` / `off`, se escribe
+  desde `/skills`) oculta o compacta skills sin editar su SKILL.md — no aplica a skills de plugins.
+  El listado de skills tiene un presupuesto del 1% del contexto: al desbordarse, descarta
+  descripciones empezando por las menos usadas.
+- **Plugins y skills sincronizados desde claude.ai** (≥ 2.1.273): lo que activas en tu cuenta
+  aparece como `<name>@synced` y carga en cada sesión. Se apaga por plugin con
+  `"<name>@synced": false` (usuario o proyecto) o del todo con `syncClaudeAiPlugins: false` /
+  `syncClaudeAiSkills: false` — aquí se apagan por plugin (ver [Cómo funciona](#cómo-funciona)).
+- **AGENTS.md nativo** (≥ 2.1.277): sin `CLAUDE.md` en el camino, Claude Code lee `AGENTS.md`
+  directamente. Un `CLAUDE.local.md` cuenta como CLAUDE.md y lo apaga, por eso `setup-project`
+  mantiene el shim `@AGENTS.md`, que funciona siempre y nunca carga dos veces.
+- **Settings**: `"attribution": false` (≥ 2.1.282) oculta toda atribución de commits y PRs. Las
+  reglas de permisos que mezclan `*` con el sufijo `:*` (p. ej. `Bash(*DROP TABLE*:*)`) se
+  interpretan como prefijo literal y **no bloquean**: el CLI lo advierte al arrancar; la forma
+  correcta es `Bash(*DROP TABLE*)`.
 - **MCP tool search**: los esquemas de herramientas MCP se difieren por defecto (cargan solo los
   nombres; el schema completo llega al usarse) — añadir servidores MCP ya casi no cuesta contexto
   inicial; `claude plugin details <name>` reporta el coste real por componente.
@@ -369,11 +491,14 @@ mantiene esta lista al día:
 ```bash
 claude mcp list                      # sin servers globales (mcp-servers.json hoy vacío)
 claude plugin marketplace list      # dev-plugins
-claude plugin list                   # los 17 instalados y TODOS disabled (se habilitan por proyecto)
+claude plugin list                   # los 19 instalados y TODOS disabled (se habilitan por proyecto),
+                                     # y los "Synced from claude.ai" también disabled
+claude -p "/context"                 # sin skills de cockroachdb/auth0 ni descripciones truncadas
+claude -p "/skill-doctor"            # coste y usos por skill
 ```
 
-En una sesión nueva: statusline visible con % de contexto · `/context` sin skills de stack
-(en un dir neutro) · leer un `.go` carga `rules/go.md` · pedir leer `.env` → denegado ·
+En una sesión nueva: sin avisos de reglas de permisos al arrancar · statusline visible con % de
+contexto · `/context` sin skills de stack (en un dir neutro) · leer un `.go` carga `rules/go.md` · pedir leer `.env` → denegado ·
 `/research <pregunta>` responde con versión + fuente · `/setup-project` y `/harness` aparecen
 en el menú `/` · `/sandbox` muestra la config resuelta (macOS/Linux/WSL2) · pedir `git push`
 estando en `main` → denegado por `guard-git-push.sh` · pedir `git add -A` → denegado por
