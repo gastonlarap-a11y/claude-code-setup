@@ -25,6 +25,17 @@ keep / tighten / move / add / retire — retire is always shown to the user, nev
     for side-effectful ones);
   - guarantees ("never edit X", "always format") → `permissions.deny` or hooks, not prose;
   - reference material → skill `references/*.md`, loaded only when the topic comes up.
+  - **Oversized AGENTS.md full of hard-won rules** (each one records a failure already hit):
+    never cut them — split by area. Move each rule **verbatim** into a `paths:`-scoped
+    `.claude/rules/<area>.md` (provenance line included), keep in AGENTS.md only the
+    cross-cutting invariants, and add an "Area rules — read before touching these paths" table
+    (glob → rule file): Claude Code loads the rules by path, Codex/Antigravity/Cursor follow
+    the table. A long directory map moves verbatim to `docs/LAYOUT.md`, leaving only the
+    non-obvious ownership lines ("the only file that may…"). Prove nothing was lost before
+    proposing done: every non-blank line of the old file (`git show HEAD:AGENTS.md`) must
+    appear in the new AGENTS.md, the rules or the layout doc — report any line that does not.
+    Exception: an AGENTS.md that *is* the runbook every session executes (the repo exists to
+    run that procedure) loads in full anyway — splitting it saves nothing; keep it.
 - **Duplication/conflicts**: nothing the code, README or manifests already state; no rule
   repeated across files; no contradictions (Claude resolves them arbitrarily — fix them).
   Scope of the comparison: files *in the repo*. Overlap with the user's `~/.claude/CLAUDE.md`
