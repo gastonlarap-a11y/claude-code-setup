@@ -9,6 +9,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
 
 ## [Unreleased]
 
+### Changed
+- Default session model `opus` → `sonnet` and `effortLevel` `high` → `medium` (`fallbackModel`
+  `sonnet` → `opus`, since a fallback equal to the primary did nothing). The official cost guide:
+  Sonnet handles most coding and costs less, Opus is for complex architecture, and thinking bills
+  as output tokens — on a Pro plan this default was the largest drain on the usage limit. Opus
+  stays one `/model opus` (or `opusplan`) away.
+- `setup-project` audit (`references/audit.md` § Placement) gains the split-by-area pattern for
+  oversized AGENTS.md files: rules move verbatim to `paths:`-scoped `.claude/rules/`, AGENTS.md
+  keeps the invariants plus a glob → rule table for other agents, and a line-by-line check
+  proves nothing was lost. Applied on 2026-12-02 to four repos: always-loaded instructions
+  ~33k → ~9.4k tokens per session (manga-tracker-api alone 13.4k → 3.3k).
+
 ### Added
 - `/harness --guards [days]` counts real guard denials per guard in Claude Code transcripts
   (only `tool_result`s that start with the hook-error prefix — quoting a guard's text does not
