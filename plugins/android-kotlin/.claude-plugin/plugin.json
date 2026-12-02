@@ -1,10 +1,12 @@
 {
   "name": "android-kotlin",
   "displayName": "Android Kotlin Stack",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Android Kotlin/Compose architecture, testing and Gradle conventions",
   "defaultEnabled": false,
   "author": {
     "name": "dev-plugins"
-  }
+  },
+  "repository": "https://github.com/gastonlarap-a11y/claude-code-setup",
+  "license": "MIT"
 }

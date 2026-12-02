@@ -1,10 +1,12 @@
 {
   "name": "databases",
   "displayName": "Databases",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Schema and naming conventions, migrations, indexing, SQL vs NoSQL choice and per-ORM patterns",
   "defaultEnabled": false,
   "author": {
     "name": "dev-plugins"
-  }
+  },
+  "repository": "https://github.com/gastonlarap-a11y/claude-code-setup",
+  "license": "MIT"
 }

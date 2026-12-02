@@ -19,7 +19,9 @@ generated `AGENTS.md` directly, and so does Antigravity CLI). Agent entry points
   `.claude-plugin/plugin.json`, then validate & republish:
   `claude plugin validate ./plugins/<name> --strict && claude plugin marketplace update dev-plugins && claude plugin update <name>@dev-plugins`.
   CI re-checks all of it on push (`validate.yml`); installer changes also run the real
-  smoke matrix (`installer-smoke.yml`, Linux + Windows PowerShell 5.1).
+  smoke matrix (`installer-smoke.yml`, Linux + Windows PowerShell 5.1). A skill change
+  re-runs its plugin's behavioral evals (`scripts/run-plugin-evals.sh`, billed; CI only
+  on demand or with the `run-evals` PR label).
 - Global config lives in `global/` and reaches `~/.claude/` only via `install.sh`.
 - Token discipline: skill bodies and `references/` load on demand — keep descriptions sharp
   and short; CLAUDE.md-style content stays within the budgets defined in

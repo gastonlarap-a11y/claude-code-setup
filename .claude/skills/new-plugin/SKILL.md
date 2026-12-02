@@ -29,7 +29,13 @@ argument-hint: "<plugin-name>"
    exec form + the `CLAUDE_PLUGIN_OPTION_<KEY>` env var; `${user_config.*}` is rejected in
    shell-form hook commands (2.1.207 security fix).
 5. Test hot without installing: `claude --plugin-dir ./plugins/<name>` and `/reload-plugins`
-   while iterating.
+   while iterating. Then add `plugins/<name>/evals/` — one case per model-invocable skill,
+   each a natural-phrasing `prompt.md` (no skill name in it) + `graders/skill-fired.md`
+   (`type: tool_used`, `tool: Skill`) + `graders/conventions.md` (`type: llm`, PASS only on
+   the skill's non-default conventions, so the baseline arm fails it). `plugins/go/evals/`
+   is the exemplar. Run `bash scripts/run-plugin-evals.sh <name> -- --runs 1` (billed):
+   expect Δ > 0 and the skill firing; a Δ of 0 with no firing means the `description` does
+   not trigger — fix it, not the body.
 6. Validate & publish:
    `claude plugin validate ./plugins/<name> --strict && claude plugin marketplace update dev-plugins && claude plugin update <name>@dev-plugins`
 7. Run the `verify` skill and report real results. New plugins rely on the dual-bump rule —

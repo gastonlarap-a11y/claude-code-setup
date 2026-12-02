@@ -1,10 +1,12 @@
 {
   "name": "flutter",
   "displayName": "Flutter Stack",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Flutter/Dart conventions plus official Dart MCP server and Dart LSP",
   "defaultEnabled": false,
   "author": {
     "name": "dev-plugins"
-  }
+  },
+  "repository": "https://github.com/gastonlarap-a11y/claude-code-setup",
+  "license": "MIT"
 }

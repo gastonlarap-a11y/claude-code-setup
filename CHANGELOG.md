@@ -10,6 +10,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
 ## [Unreleased]
 
 ### Added
+- Guard hooks are tested for BEHAVIOR in both directions: `scripts/test-hooks.sh` (bash
+  guards, Claude/Codex and Antigravity dialects) and `scripts/test-hooks.ps1` (the PowerShell
+  ports, under Windows PowerShell 5.1 in `installer-smoke.yml`) run the shared cases in
+  `scripts/fixtures/hook-cases.json` — what each guard must deny, what it must let through, and
+  the fail-open contract (exit 0 + valid JSON on garbage input). Until now CI only linted them,
+  and a guard that never fires looks exactly like one that works; breaking `git add .` detection
+  on purpose now fails 4 cases. Wired into `validate.yml`, the `verify` skill and this repo's
+  `verify-turn` Stop gate (2.4 s).
+- `scripts/check-permission-rules.sh` (CI + `verify`): fails on any permission rule that mixes
+  wildcards with the `:*` prefix form, the syntax that made the `DROP` deny rules match nothing.
+- Behavioral evals for the five stack plugins (`plugins/{nestjs,go,android-kotlin,react-nextjs,flutter}/evals/`,
+  two cases each): does the skill fire on natural phrasing, and does the plugin beat a
+  no-plugin baseline? `scripts/run-plugin-evals.sh` wraps `claude plugin eval` and evaluates a
+  temp copy without `defaultEnabled: false` — the eval sandbox honors that flag, so on the repo
+  manifests the with-arm silently ran WITHOUT the plugin and every Δ read 0. Billed, so
+  `plugin-evals.yml` runs only on demand or on PRs labeled `run-evals` (needs the
+  `ANTHROPIC_API_KEY` secret). First baseline (CLI 2.1.334, 1 run per arm, ~$2 for all 10
+  cases): every skill fired on natural phrasing (10/10) and every with-plugin answer passed;
+  Δ = 1 on 6 cases, Δ = 0 on 4 (`go/service-layout`, `android-kotlin/camera-permission`,
+  `react-nextjs/product-page-data`, `flutter/orders-widget-test`) where the bare model already
+  meets the conventions — candidates for trimming those skill sections, after confirming with
+  more runs.
+- Every plugin manifest declares `repository` and `license` (MIT); all 14 plugins bumped a patch.
 - `setup-project` detects COMMITTED search noise in step 1 (minified bundles, `__snapshots__`,
   large fixtures, generated clients) and offers a root `.ignore` for it. This closes a real gap
   rather than adding a knob: `permissions.deny` blocks `Read` but not `Grep`, and `.gitignore`

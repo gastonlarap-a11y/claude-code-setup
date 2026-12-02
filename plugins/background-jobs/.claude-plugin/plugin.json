@@ -1,10 +1,12 @@
 {
   "name": "background-jobs",
   "displayName": "Background Jobs",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Queues, workers, retries, idempotent consumers, outbox pattern, cron and DLQs",
   "defaultEnabled": false,
   "author": {
     "name": "dev-plugins"
-  }
+  },
+  "repository": "https://github.com/gastonlarap-a11y/claude-code-setup",
+  "license": "MIT"
 }
