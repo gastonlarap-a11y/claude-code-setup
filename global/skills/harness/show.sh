@@ -17,8 +17,45 @@ if [ ! -d "$ROOT/skills" ]; then
   case "$here" in *"/global/skills/harness") ROOT="${here%/skills/harness}" ;; esac
 fi
 
+# --- show.sh --guards [days]: how often each guard actually fired ---------------------
+# Evidence for HARNESS-LEDGER.md re-tests: a guard that never fires while its tool is in use
+# is a retirement candidate; one that fires often is earning its place. Reads Claude Code
+# transcripts only (skill usage is already covered by the built-in /skill-doctor). A real
+# denial is a tool_result that STARTS with the hook-error prefix — quoting a guard's text
+# (reading its source, a test fixture) does not count.
+guard_report() {
+  local days="${1:-30}" projects="$ROOT/projects" files
+  case "$days" in ''|*[!0-9]*) echo "usage: show.sh --guards [days]" >&2; return 2 ;; esac
+  command -v jq >/dev/null 2>&1 || { echo "show.sh --guards needs jq" >&2; return 1; }
+  [ -d "$projects" ] || { echo "No transcripts under $projects."; return 0; }
+  files="$(find "$projects" -name '*.jsonl' -type f -mtime "-$days" 2>/dev/null)"
+  echo "Guard denials in Claude Code transcripts, last $days day(s) ($(grep -c . <<<"$files") sessions scanned):"
+  [ -n "$files" ] || { echo "  none"; return 0; }
+  # shellcheck disable=SC2016  # jq program, not shell expansion
+  while IFS= read -r f; do
+    jq -r --arg s "$(basename "$f" .jsonl)" '
+      select(.type == "user") | .timestamp as $t | .message.content? | arrays | .[]
+      | select(.type == "tool_result")
+      | (.content | if type == "array" then (map(.text? // "") | join(" ")) else (. // "") end)
+      | select(test("^PreToolUse:[A-Za-z]+ hook error: Blocked by policy"))
+      | "\($t)\t\($s)\t\(.)"' "$f" 2>/dev/null
+  done <<<"$files" | awk -F'\t' '
+    { g = "other hook"
+      if ($3 ~ /never push directly/) g = "guard-git-push"
+      else if ($3 ~ /bulk staging/) g = "guard-git-add-all"
+      else if ($3 ~ /through the shell/) g = "guard-shell-edit"
+      n[g]++; if (!seen[g SUBSEP $2]++) s[g]++; if ($1 > last[g]) last[g] = $1 }
+    END {
+      if (length(n) == 0) { print "  none — every guard was silent; see HARNESS-LEDGER.md before retiring one"; exit }
+      for (g in n) printf "  %-20s %4d denial(s) in %d session(s), last %s\n", g, n[g], s[g], substr(last[g], 1, 10)
+    }'
+}
+
 FILTER="${1:-}"
-case "$FILTER" in -h|--help) FILTER="" ;; esac
+case "$FILTER" in
+  -h|--help) FILTER="" ;;
+  --guards) guard_report "${2:-30}"; exit $? ;;
+esac
 
 W=88
 say() { printf '%s\n' "$*"; }

@@ -10,12 +10,12 @@ pre-fill the step-3 batched questions — never re-ask what was settled here.
 
 1. **Purpose** — what is being built and for whom, in one sentence. Becomes the identity
    line of the generated AGENTS.md and drives every later default.
-2. **Platform + stack** — offer the stacks with plugin coverage (step-3 plugin table) and
+2. **Platform + stack** — offer the stacks with plugin coverage (`design.md` § Plugins) and
    the user's template repos when relevant. The answer maps to `enabledPlugins`,
    `.claude/rules/`, and the canonical command runner for the stack.
 3. **Architecture shape** — classify the project type from answers 1-2, run the selection
    protocol in the `architecture` skill's `references/principles-catalog.md` (path in
-   SKILL.md step 3 — read it directly, the skill is manual-only), and present
+   `design.md` § Architecture principles — read it directly, the skill is manual-only), and present
    the 2-3 fitting shapes with one-line trade-offs. Chosen principles enter step 3 as
    `adopt` (they describe intent the first sessions must build, not yet code).
 4. **Deploy target / CI** — where it will run, and whether to scaffold CI now (built per
