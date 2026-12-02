@@ -150,7 +150,7 @@ activo, `recipes` en los móviles, `auth`/`design`/`webhooks` (api-design), `pat
 | `check-ledger.sh` | cada regla `paths:` y cada guard tiene su entrada en `HARNESS-LEDGER.md` (qué fallo resuelve, cuándo retirarla, `Review by`); falla si falta o si apunta a algo borrado, avisa cuando vence la fecha |
 | `check-permission-rules.sh` | ninguna regla de permisos mezcla comodines con la forma prefijo `:*` (una regla así nunca matchea: el bug del deny de `DROP`) |
 | `test-hooks.sh` / `.ps1` | comportamiento de los guards en ambas direcciones (lo que deben bloquear y lo que deben dejar pasar), dialectos Claude/Codex y Antigravity; casos en `scripts/fixtures/hook-cases.json`. El `.ps1` corre en Windows PowerShell 5.1 dentro de `installer-smoke.yml` |
-| `run-plugin-evals.sh` | evals de comportamiento de los plugins (`claude plugin eval`): ¿se dispara el skill con lenguaje natural y el plugin supera al baseline sin plugin (Δ)? **Cuesta llamadas reales al modelo** — no corre en cada push: a mano o con `plugin-evals.yml` (manual o label `run-evals` en el PR, necesita el secret `ANTHROPIC_API_KEY`) |
+| `run-plugin-evals.sh` | evals de comportamiento de los plugins (`claude plugin eval`): ¿se dispara el skill con lenguaje natural y el plugin supera al baseline sin plugin (Δ)? Solo en local, con tu sesión de Claude Code (consume cuota del plan, nunca dinero); no hay workflow de CI y el script se niega a correr si `ANTHROPIC_API_KEY` está definida, porque facturaría por API |
 
 **Flujo de plugins** (resumen — [paso a paso](#editar-y-publicar-un-plugin)):
 `claude plugin init <name>` (esqueleto) · `claude --plugin-dir ./plugins/<name>` (prueba
@@ -379,7 +379,7 @@ git add global && git commit -m "chore: sync claude config"   # staging dirigido
 ```
 
 - Los plugins se editan SIEMPRE aquí (en `plugins/`), nunca en `~/.claude`.
-- **Retirar lo que ya no sirve**: cada regla y guard tiene en `HARNESS-LEDGER.md` el fallo que resuelve y una fecha `Review by`; `check-ledger.sh` avisa cuando vence. Para re-testear: `/harness --guards 90` (cuántas veces bloqueó cada guard de verdad), `/skill-doctor` (uso de skills) y `bash scripts/run-plugin-evals.sh <plugin>` (Δ con vs sin plugin; cuesta). Si el modelo ya cumple sin el control, se borra junto con su entrada.
+- **Retirar lo que ya no sirve**: cada regla y guard tiene en `HARNESS-LEDGER.md` el fallo que resuelve y una fecha `Review by`; `check-ledger.sh` avisa cuando vence. Para re-testear: `/harness --guards 90` (cuántas veces bloqueó cada guard de verdad), `/skill-doctor` (uso de skills) y `bash scripts/run-plugin-evals.sh <plugin>` (Δ con vs sin plugin; consume cuota del plan). Si el modelo ya cumple sin el control, se borra junto con su entrada.
 - **Revisión periódica (opcional)**: una tarea programada en la nube (`/schedule`, semanal) con este prompt. Solo reporta — nunca commitea, pushea ni abre PRs (regla de publicar solo bajo orden):
 
   ```text

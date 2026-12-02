@@ -45,10 +45,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
   two cases each): does the skill fire on natural phrasing, and does the plugin beat a
   no-plugin baseline? `scripts/run-plugin-evals.sh` wraps `claude plugin eval` and evaluates a
   temp copy without `defaultEnabled: false` — the eval sandbox honors that flag, so on the repo
-  manifests the with-arm silently ran WITHOUT the plugin and every Δ read 0. Billed, so
-  `plugin-evals.yml` runs only on demand or on PRs labeled `run-evals` (needs the
-  `ANTHROPIC_API_KEY` secret). First baseline (CLI 2.1.334, 1 run per arm, ~$2 for all 10
-  cases): every skill fired on natural phrasing (10/10) and every with-plugin answer passed;
+  manifests the with-arm silently ran WITHOUT the plugin and every Δ read 0. Local only, on
+  the Claude Code subscription login (consumes plan quota, never money): the script refuses to
+  run while `ANTHROPIC_API_KEY` is set, since that would switch billing to API credits — and
+  there is no CI workflow for it. First baseline (CLI 2.1.334, 1 run per arm): every skill fired on natural phrasing (10/10) and every with-plugin answer passed;
   Δ = 1 on 6 cases, Δ = 0 on 4 (`go/service-layout`, `android-kotlin/camera-permission`,
   `react-nextjs/product-page-data`, `flutter/orders-widget-test`) where the bare model already
   meets the conventions — candidates for trimming those skill sections, after confirming with

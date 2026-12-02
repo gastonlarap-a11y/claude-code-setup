@@ -33,7 +33,7 @@ argument-hint: "<plugin-name>"
    each a natural-phrasing `prompt.md` (no skill name in it) + `graders/skill-fired.md`
    (`type: tool_used`, `tool: Skill`) + `graders/conventions.md` (`type: llm`, PASS only on
    the skill's non-default conventions, so the baseline arm fails it). `plugins/go/evals/`
-   is the exemplar. Run `bash scripts/run-plugin-evals.sh <name> -- --runs 1` (billed):
+   is the exemplar. Run `bash scripts/run-plugin-evals.sh <name> -- --runs 1` (local, plan quota):
    expect Δ > 0 and the skill firing; a Δ of 0 with no firing means the `description` does
    not trigger — fix it, not the body.
 6. Validate & publish:

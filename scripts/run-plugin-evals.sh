@@ -10,11 +10,17 @@
 # it"). The run therefore evaluates a temp copy whose manifest drops only that key; the
 # repo manifests keep the policy.
 #
-# Costs real model calls (plan usage or API billing): run on demand, never on every push —
-# CI runs it only via plugin-evals.yml. Scores and HTML reports land in the gitignored
-# plugins/<name>/evals/results/. CI script: fails loud; exit 1 if any plugin's run failed
-# (below threshold, load error, cost ceiling hit).
+# Local only, on the Claude Code subscription login: it consumes plan quota and must never
+# cost money, so there is no CI workflow for it and it refuses to run while ANTHROPIC_API_KEY
+# is set (Claude Code would bill that key's API credits instead of the subscription). Scores
+# and HTML reports land in the gitignored plugins/<name>/evals/results/. Fails loud; exit 1
+# if any plugin's run failed (below threshold, load error, cost ceiling hit).
 set -euo pipefail
+
+if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+  echo "run-plugin-evals: ANTHROPIC_API_KEY is set — evals run on your Claude Code subscription login only (no API billing). Unset it and re-run." >&2
+  exit 3
+fi
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
