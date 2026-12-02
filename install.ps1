@@ -118,7 +118,9 @@ if (Test-Path $ManifestPath) {
 # sign of it. The stamp lets /harness (show.sh) compare the install against the source
 # checkout. Same key=value format as install.sh writes.
 $HarnessCommit = 'unknown'
-if (Get-Command git -ErrorAction SilentlyContinue) {
+# Only inside a checkout (.git is a dir, or a file in a worktree): a failing native git call
+# would leave a non-zero $LASTEXITCODE behind, which callers read as the installer failing.
+if ((Test-Path (Join-Path $Src '.git')) -and (Get-Command git -ErrorAction SilentlyContinue)) {
     $sha = & git -C $Src rev-parse --short HEAD 2>$null
     if ($LASTEXITCODE -eq 0 -and $sha) {
         $HarnessCommit = [string]$sha
