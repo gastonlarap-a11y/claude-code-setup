@@ -1,10 +1,12 @@
 {
   "name": "ux",
   "displayName": "UX",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Cross-platform user experience: screen states, perceived performance, accessibility minimums and platform conventions (web, Android, Flutter/RN)",
   "defaultEnabled": false,
   "author": {
     "name": "dev-plugins"
-  }
+  },
+  "repository": "https://github.com/gastonlarap-a11y/claude-code-setup",
+  "license": "MIT"
 }

@@ -6,7 +6,7 @@
       "name": "nestjs",
       "source": "./plugins/nestjs",
       "description": "NestJS (Fastify) architecture, testing and API conventions",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "defaultEnabled": false,
       "category": "stack"
     },
@@ -14,7 +14,7 @@
       "name": "go",
       "source": "./plugins/go",
       "description": "Go project layout, error handling, testing and tooling conventions",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "defaultEnabled": false,
       "category": "stack"
     },
@@ -22,7 +22,7 @@
       "name": "android-kotlin",
       "source": "./plugins/android-kotlin",
       "description": "Android Kotlin/Compose architecture, testing and Gradle conventions",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "defaultEnabled": false,
       "category": "stack"
     },
@@ -30,7 +30,7 @@
       "name": "react-nextjs",
       "source": "./plugins/react-nextjs",
       "description": "React/Next.js App Router architecture, testing and UI conventions",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "defaultEnabled": false,
       "category": "stack"
     },
@@ -38,7 +38,7 @@
       "name": "flutter",
       "source": "./plugins/flutter",
       "description": "Flutter/Dart conventions plus official Dart MCP server and Dart LSP",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "defaultEnabled": false,
       "category": "stack"
     },
@@ -46,7 +46,7 @@
       "name": "dotnet",
       "source": "./plugins/dotnet",
       "description": "C#/.NET enterprise stack: ASP.NET Core architecture, EF Core + SQL Server, xUnit/Testcontainers testing and Azure deployment with full local emulation",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "defaultEnabled": false,
       "category": "stack"
     },
@@ -54,7 +54,7 @@
       "name": "react-native",
       "source": "./plugins/react-native",
       "description": "React Native + Expo conventions (pair with the official expo plugin)",
-      "version": "1.2.1",
+      "version": "1.2.2",
       "defaultEnabled": false,
       "category": "stack"
     },
@@ -62,7 +62,7 @@
       "name": "api-design",
       "source": "./plugins/api-design",
       "description": "Cross-stack API design: resource modeling, auth, webhooks, versioning and idempotency",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "defaultEnabled": false,
       "category": "domain"
     },
@@ -70,7 +70,7 @@
       "name": "bots",
       "source": "./plugins/bots",
       "description": "Bot architecture for Telegram, Discord and WhatsApp: webhooks vs polling, command routing, conversation state and queues",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "defaultEnabled": false,
       "category": "domain"
     },
@@ -78,7 +78,7 @@
       "name": "realtime",
       "source": "./plugins/realtime",
       "description": "Realtime patterns: WebSocket vs SSE vs push, socket auth, reconnection and pub/sub scaling",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "defaultEnabled": false,
       "category": "domain"
     },
@@ -86,7 +86,7 @@
       "name": "background-jobs",
       "source": "./plugins/background-jobs",
       "description": "Queues, workers, retries, idempotent consumers, outbox pattern, cron and DLQs",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "defaultEnabled": false,
       "category": "domain"
     },
@@ -94,7 +94,7 @@
       "name": "ux",
       "source": "./plugins/ux",
       "description": "Cross-platform user experience: screen states, perceived performance, accessibility minimums and platform conventions (web, Android, Flutter/RN)",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "defaultEnabled": false,
       "category": "domain"
     },
@@ -102,7 +102,7 @@
       "name": "databases",
       "source": "./plugins/databases",
       "description": "Schema and naming conventions, migrations, indexing, SQL vs NoSQL choice and per-ORM patterns",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "defaultEnabled": false,
       "category": "domain"
     },
@@ -110,7 +110,7 @@
       "name": "docker-kubernetes",
       "source": "./plugins/docker-kubernetes",
       "description": "Dockerfile, docker-compose and Kubernetes manifest conventions across the supported stacks",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "defaultEnabled": false,
       "category": "domain"
     }

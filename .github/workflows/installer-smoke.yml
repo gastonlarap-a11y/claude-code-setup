@@ -10,6 +10,7 @@ on:
       - install.sh
       - install.ps1
       - 'scripts/**'
+      - 'global/hooks/**'
       - global/CLAUDE.md
       - global/settings.json
       - .github/workflows/installer-smoke.yml
@@ -32,3 +33,8 @@ jobs:
         run: |
           $PSVersionTable.PSVersion | Out-String | Write-Host
           .\scripts\installer-smoke.ps1
+
+      # The .ps1 guard ports are a separate implementation: same cases as the bash runner.
+      - name: Guard hook ports behave in both directions (Windows PowerShell 5.1)
+        shell: powershell
+        run: .\scripts\test-hooks.ps1

@@ -2,3 +2,5 @@ secrets.env
 .DS_Store
 CLAUDE.local.md
 .claude/settings.local.json
+# claude plugin eval run output (scores, transcripts, HTML report) — local artifacts
+plugins/*/evals/results/

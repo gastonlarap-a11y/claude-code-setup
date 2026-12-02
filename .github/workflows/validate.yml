@@ -33,6 +33,11 @@ jobs:
       - name: shellcheck
         run: shellcheck install.sh scripts/*.sh global/hooks/*.sh global/hooks/lib/*.sh global/skills/*/*.sh global/statusline.sh
 
+      # Behavior, not syntax: each guard must deny what it promises AND let legitimate work
+      # through. The PowerShell ports run the same cases in installer-smoke.yml (PS 5.1).
+      - name: Guard hooks behave in both directions (bash)
+        run: bash scripts/test-hooks.sh
+
       - name: Language anchors (single source consumed by installers + CI)
         run: bash scripts/check-language-anchors.sh
 
@@ -44,6 +49,9 @@ jobs:
 
       - name: Context budget (always-loaded instructions)
         run: bash scripts/check-context-budget.sh
+
+      - name: Permission rules can match (no wildcard + ':*' prefix mix)
+        run: bash scripts/check-permission-rules.sh
 
       # v3 (v2 is deprecated: Node 20 leaves GitHub runners Sept 2026). On push events it
       # scans only the pushed commit range — the fetch-depth: 0 checkout above lets that
@@ -63,7 +71,7 @@ jobs:
             Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
           }
           # -Path takes a single string; loop the scripts and collect findings.
-          $targets = @('./install.ps1', './scripts/installer-smoke.ps1', './global/statusline.ps1') +
+          $targets = @('./install.ps1', './scripts/installer-smoke.ps1', './scripts/test-hooks.ps1', './global/statusline.ps1') +
             @(Get-ChildItem './global/hooks/*.ps1' | ForEach-Object { $_.FullName })
           $findings = @()
           foreach ($script in $targets) {

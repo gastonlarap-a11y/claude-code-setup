@@ -1,10 +1,12 @@
 {
   "name": "api-design",
   "displayName": "API Design",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Cross-stack API design: resource modeling, auth, webhooks, versioning and idempotency",
   "defaultEnabled": false,
   "author": {
     "name": "dev-plugins"
-  }
+  },
+  "repository": "https://github.com/gastonlarap-a11y/claude-code-setup",
+  "license": "MIT"
 }
