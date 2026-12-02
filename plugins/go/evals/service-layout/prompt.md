@@ -1,5 +1,5 @@
 ---
-description: Go service design question must apply the architecture conventions.
+description: "Trigger-only: a Go service design question must fire the architecture skill. No conventions grader — the bare model already met it (Opus and Sonnet, 3 runs, 2026-12-02)."
 tags: [go, architecture]
 runs: 2
 max_turns: 6

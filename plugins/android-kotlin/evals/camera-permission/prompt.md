@@ -1,5 +1,5 @@
 ---
-description: Runtime-permission wiring in Compose must pull in the recipes skill.
+description: "Trigger-only: runtime-permission wiring in Compose must fire the recipes skill. No conventions grader — the bare model already met it (Opus and Sonnet, 3 runs, 2026-12-02)."
 tags: [android-kotlin, recipes]
 runs: 2
 max_turns: 6
