@@ -1,7 +1,7 @@
 {
   "name": "flutter",
   "displayName": "Flutter Stack",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Flutter/Dart conventions plus official Dart MCP server and Dart LSP",
   "defaultEnabled": false,
   "author": {

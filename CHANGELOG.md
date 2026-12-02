@@ -51,8 +51,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
   there is no CI workflow for it. First baseline (CLI 2.1.334, 1 run per arm): every skill fired on natural phrasing (10/10) and every with-plugin answer passed;
   Δ = 1 on 6 cases, Δ = 0 on 4 (`go/service-layout`, `android-kotlin/camera-permission`,
   `react-nextjs/product-page-data`, `flutter/orders-widget-test`) where the bare model already
-  meets the conventions — candidates for trimming those skill sections, after confirming with
-  more runs.
+  meets the conventions. Re-run on Sonnet (the subagent model), 3 runs per arm: still Δ = 0 —
+  both arms passed every time (the one `flutter` with-arm miss was a Haiku-judge misgrade of a
+  compliant answer). Those 4 cases are now trigger-only (`conventions.md` dropped; a lone
+  with-only grader is scored, so their Δ = 1 now means "the skill fired"); the skill sections
+  stay, since Codex/Antigravity and smaller models still read them. `flutter/orders-widget-test`
+  also inlines the code under test: without it Sonnet declined to guess in both arms (0 vs 0).
 - Every plugin manifest declares `repository` and `license` (MIT); all 14 plugins bumped a patch.
 - `setup-project` detects COMMITTED search noise in step 1 (minified bundles, `__snapshots__`,
   large fixtures, generated clients) and offers a root `.ignore` for it. This closes a real gap
