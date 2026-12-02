@@ -84,8 +84,8 @@
       "Bash(*DROP TABLE*)"
     ]
   },
-  "model": "opus",
-  "fallbackModel": ["sonnet"],
+  "model": "sonnet",
+  "fallbackModel": ["opus"],
   "language": "spanish",
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
@@ -208,6 +208,6 @@
     "auth0@synced": false,
     "cowork-plugin-management@synced": false
   },
-  "effortLevel": "high",
+  "effortLevel": "medium",
   "theme": "dark"
 }

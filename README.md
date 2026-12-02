@@ -88,7 +88,7 @@ siempre) quedan en `skillOverrides: "name-only"`: invocables por nombre, sin des
 
 > **Modelo de subagentes:** `global/settings.json` fija `env.CLAUDE_CODE_SUBAGENT_MODEL: sonnet`
 > — todos los subagentes (Explore/Plan/`docs-researcher`/…) corren en Sonnet heredando
-> `effortLevel: high` en vez de Haiku, para resúmenes y reportes de mayor calidad. El env var
+> el `effortLevel` de la sesión en vez de Haiku, para resúmenes y reportes de mayor calidad. El env var
 > tiene prioridad sobre el `model:` de cualquier agente; `ANTHROPIC_DEFAULT_HAIKU_MODEL` sube
 > además el modelo rápido usado en compactaciones. `scripts/check-subagent-model.sh` evita que
 > el frontmatter y el env var diverjan.
@@ -411,8 +411,11 @@ Destilado de [best-practices](https://code.claude.com/docs/en/best-practices) y
 - **Corrige temprano**: `Esc` para frenar, `Esc Esc`/`/rewind` para volver a un checkpoint.
 - **`/usage`**: atribuye consumo a skills/subagentes/plugins/MCP; **`/skill-doctor`** da, por
   skill, su coste en el listado y cuántas veces se usó — retira lo que no se usa.
-- **Effort por tarea**: `/effort` bajo para lo simple; keyword `ultrathink` en el prompt para
-  razonamiento puntual sin cambiar la sesión.
+- **Modelo y effort por defecto: Sonnet + `medium`** (`global/settings.json`). La guía oficial de
+  costos: Sonnet resuelve la mayoría del código y cuesta menos; el thinking se cobra como tokens de
+  salida. Sube cuando la tarea lo pida: `/model opus` para diseño o bugs difíciles (`/model opusplan`:
+  Opus en plan mode, Sonnet al ejecutar), `/effort high` puntual, o keyword `ultrathink` en el
+  prompt sin cambiar la sesión. Con plan Pro es la palanca que más alarga la cuota.
 - **`/btw`** para preguntas laterales sin ensuciar el historial; **`/rename`** + `--resume`
   para retomar sesiones largas como ramas.
 - **Permisos sin fricción**: allowlist de comandos rutinarios (ya en `global/settings.json`)
@@ -475,7 +478,7 @@ y la doc oficial — `/refresh-knowledge` mantiene esta lista al día:
   customizaciones).
 - **Modelos**: familia 5.5 — alias `opus` = Opus 5.5 y `sonnet` = Sonnet 5.5, ambos con 1M de
   contexto nativo (el sufijo `[1m]` ya no hace falta); `fable` = Fable 5.1 y `best` = Fable donde
-  exista. `global/settings.json` usa solo alias (`model: "opus"`, `fallbackModel: ["sonnet"]`,
+  exista. `global/settings.json` usa solo alias (`model: "sonnet"`, `fallbackModel: ["opus"]` — solo si Sonnet está saturado —,
   hasta 3 en cadena) para no quedar fijado a una generación. `/effort xhigh`; fast mode (`/fast`):
   hasta 2,5x más rápido, a $8/$40 por MTok en Opus 5.5 y solo con usage credits en suscripción.
 - **Skills/plugins**: `/reload-skills` sin reiniciar; skills de proyecto en `.claude/skills/` cargan
