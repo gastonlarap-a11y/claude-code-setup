@@ -10,6 +10,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
 ## [Unreleased]
 
 ### Added
+- `/harness --guards [days]` counts real guard denials per guard in Claude Code transcripts
+  (only `tool_result`s that start with the hook-error prefix — quoting a guard's text does not
+  count): the evidence a ledger re-test needs. Skill usage is left to the built-in
+  `/skill-doctor`. First run on the owner's Mac: 9 `guard-shell-edit` and 2
+  `guard-git-add-all` denials in 30 days.
+- README documents an optional weekly `/schedule` cloud routine that runs the checks, reports
+  ledger entries past due and audits the repo's own config — report-only, never publishing.
 - `HARNESS-LEDGER.md` + `scripts/check-ledger.sh` (CI + `verify` + Stop gate): every
   path-scoped rule and guard hook records the failure it answers, when to retire it and a
   `Review by` date. Missing entries and entries for deleted controls fail; past-due dates warn.
@@ -76,6 +83,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · dates YYYY-M
   `CLAUDE.local.md` alone switches native reading off).
 
 ### Changed
+- `setup-project/SKILL.md` 385 → 215 lines (~44% fewer tokens per invocation): the step-2
+  audit checklist moved to `references/audit.md` (read only when config already exists) and
+  the step-3 detail — standard skill set, architecture principles, command runner, plugin
+  mapping, environment interview, batched questions — to `references/design.md`. Content
+  moved verbatim; step numbers unchanged so cross-references hold.
 - `harness` and `architecture` are `disable-model-invocation: true`: out of the skill listing,
   still `/harness` and `/architecture`. `/skill-doctor` showed 0 and 1 uses in 86 days, and the
   owner had already hidden both by hand — a machine-local override the installer would erase.

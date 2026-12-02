@@ -379,6 +379,18 @@ git add global && git commit -m "chore: sync claude config"   # staging dirigido
 ```
 
 - Los plugins se editan SIEMPRE aquí (en `plugins/`), nunca en `~/.claude`.
+- **Retirar lo que ya no sirve**: cada regla y guard tiene en `HARNESS-LEDGER.md` el fallo que resuelve y una fecha `Review by`; `check-ledger.sh` avisa cuando vence. Para re-testear: `/harness --guards 90` (cuántas veces bloqueó cada guard de verdad), `/skill-doctor` (uso de skills) y `bash scripts/run-plugin-evals.sh <plugin>` (Δ con vs sin plugin; cuesta). Si el modelo ya cumple sin el control, se borra junto con su entrada.
+- **Revisión periódica (opcional)**: una tarea programada en la nube (`/schedule`, semanal) con este prompt. Solo reporta — nunca commitea, pushea ni abre PRs (regla de publicar solo bajo orden):
+
+  ```text
+  In this repo: run `bash scripts/check-ledger.sh`, `bash scripts/test-hooks.sh` and the
+  other checks listed in .claude/skills/verify/SKILL.md. For every ledger entry past its
+  review date, summarize the evidence for keeping or retiring it. Then follow
+  global/skills/setup-project/SKILL.md in audit mode against this repo's own agent config
+  (steps 1-2 only) and list drift: documented commands that fail, stale paths, rules that
+  contradict the code. Report findings only: do not edit files, commit, push or open PRs.
+  ```
+
 - Plugins oficiales opcionales (no instalados): `playwright@claude-plugins-official` (e2e navegador), `code-review@claude-plugins-official`, `security-guidance@claude-plugins-official` (revisa vulnerabilidades en los cambios mientras Claude trabaja).
 
 ## Rendimiento: consejos oficiales

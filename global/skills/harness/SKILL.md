@@ -33,6 +33,13 @@ script from wherever this skill lives — it falls back to the sources next to i
 With an argument, only matching entries are shown, with their full description instead of the
 first sentence.
 
+The first lines compare the installed config with its source checkout (`Up to date` /
+`STALE` / version unknown → re-run the installer).
+
+`/harness --guards [days]` (default 30) counts how often each guard really blocked a command
+in Claude Code transcripts — the evidence a `HARNESS-LEDGER.md` re-test needs. Skill usage is
+not repeated here: the built-in `/skill-doctor` already reports it.
+
 ## Answering follow-ups
 
 The catalogue is the map, not the territory. When the user asks *how* something works, open
