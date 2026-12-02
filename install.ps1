@@ -52,6 +52,7 @@ if ($DryRun) {
     }
     if (-not $LangPreview) { $LangPreview = 'spanish (default)' }
     Write-Host "  would apply language: $LangPreview"
+    Write-Host "  would stamp: $Dest\.harness-version (release + commit of this checkout)"
     Write-Host '  would register: MCP servers from global/mcp-servers.json (user scope), dev-plugins marketplace, plugins from plugins.txt'
     exit 0
 }
@@ -111,6 +112,30 @@ if (Test-Path $ManifestPath) {
     }
 }
 [IO.File]::WriteAllText($ManifestPath, (($newManifest -join "`n") + "`n"))
+
+# --- Installed-version stamp ---------------------------------------------------
+# ~/.claude is a COPY: a machine that skips a re-run keeps old hooks and rules with no
+# sign of it. The stamp lets /harness (show.sh) compare the install against the source
+# checkout. Same key=value format as install.sh writes.
+$HarnessCommit = 'unknown'
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    $sha = & git -C $Src rev-parse --short HEAD 2>$null
+    if ($LASTEXITCODE -eq 0 -and $sha) {
+        $HarnessCommit = [string]$sha
+        $dirty = & git -C $Src status --porcelain 2>$null
+        if ($dirty) { $HarnessCommit += '-dirty' }
+    }
+}
+$HarnessRelease = 'unknown'
+$ChangelogPath = Join-Path $Src 'CHANGELOG.md'
+if (Test-Path $ChangelogPath) {
+    foreach ($line in [IO.File]::ReadAllLines($ChangelogPath)) {
+        if ($line -match '^## \[([0-9][^\]]*)\]') { $HarnessRelease = $Matches[1]; break }
+    }
+}
+$HarnessStamp = "release=$HarnessRelease`ncommit=$HarnessCommit`nsource=$Src`ninstalled=$((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))`n"
+[IO.File]::WriteAllText((Join-Path $Dest '.harness-version'), $HarnessStamp)
+Write-Host "  stamped: $Dest\.harness-version (release $HarnessRelease, commit $HarnessCommit)"
 
 # --- Hook/statusline wiring per OS ---------------------------------------------
 # With bash available (Git Bash/WSL) the bash wiring shipped in settings.json works as

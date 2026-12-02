@@ -23,6 +23,12 @@ export CLAUDE_HOME="$T/home"
 echo "== run 1: fresh install (no backup expected, manifest written) =="
 PATH="$SAFE_PATH" bash "$REPO/install.sh"
 [ -f "$CLAUDE_HOME/.install-manifest" ] || fail "manifest not created"
+stamp="$CLAUDE_HOME/.harness-version"
+[ -f "$stamp" ] || fail ".harness-version not written"
+expected_release="$(sed -n 's/^## \[\([0-9][^]]*\)\].*/\1/p' "$REPO/CHANGELOG.md" | head -n 1)"
+grep -qxF "release=$expected_release" "$stamp" || fail ".harness-version release is not $expected_release"
+grep -qxF "source=$REPO" "$stamp" || fail ".harness-version source is not the checkout"
+grep -qE '^commit=.+' "$stamp" || fail ".harness-version has no commit"
 if find "$CLAUDE_HOME" -maxdepth 1 -name '.backup-*' -type d | grep -q .; then
   fail "backup created on a fresh install"
 fi

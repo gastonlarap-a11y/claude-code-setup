@@ -112,6 +112,11 @@ keep / tighten / move / add / retire — retire is always shown to the user, nev
 - **Coverage gaps**: missing test/lint/build commands, no architecture map, routine commands
   not pre-approved in permissions, secrets not deny-listed, generated/vendored dirs not
   read-blocked.
+- **Provenance**: every rule file carries the `<!-- origin · review-by -->` line from the
+  rules skeleton. Missing it, or past its date → re-test: drop the rule, run a task it
+  governs, and retire it if the model complies without it (stale rules are the largest
+  failure class in 2026 rule studies; models also outgrow rules written for older ones).
+  New rules are proposed only for an observed failure or a correction repeated twice.
 - **Skills coverage**: `.claude/skills/` covers the step-3 standard skill set where
   applicable (scaffold / verify / deploy / db-migration). A CLAUDE.md that references
   `.claude/skills/` while the directory is missing or empty is a gap, not a valid state.
@@ -139,6 +144,7 @@ derived from the repo's own evidence.
 | `.claude/skills/<name>/` | the standard skill set below + repeated procedures found in step 1, as done HERE | on demand |
 | Hooks | only for guarantees with a deterministic tool behind them (e.g. formatter configured) | zero context |
 | `CLAUDE.local.md`, `.claude/settings.local.json` | personal-only bits found in the audit; must be gitignored | — |
+| `docs/exec-plans/` + AGENTS.md `## Plans` | only when step 1 shows multi-session work (migration, large feature): checked-in plan with progress log, the handoff between sessions | not context-loaded |
 
 ### Standard skill set (forward-looking, not just observed)
 

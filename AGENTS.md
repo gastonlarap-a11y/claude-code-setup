@@ -41,6 +41,7 @@ generated `AGENTS.md` directly, and so does Antigravity CLI). Agent entry points
 - Error contract: hooks and statusline scripts are fail-open (degrade silently, never
   break a session); installers and CI scripts fail loud. Keep new scripts on the right side.
 - No speculative abstractions: a new installer path, script or config knob needs a problem
-  this repo already has — say which and why.
+  this repo already has — say which and why. A new rule or guard hook also gets its
+  `HARNESS-LEDGER.md` entry (the failure it answers, when to re-test it; CI enforces it).
 - Ambiguous request → ask targeted questions first; a better route exists → say why and
   let the requester choose before proceeding.

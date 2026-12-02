@@ -9,6 +9,7 @@
       "Bash(bash scripts/check-context-budget.sh)",
       "Bash(bash scripts/check-permission-rules.sh)",
       "Bash(bash scripts/test-hooks.sh)",
+      "Bash(bash scripts/check-ledger.sh)",
       "Bash(./install.sh --dry-run)",
       "Bash(shellcheck:*)",
       "Bash(jq empty:*)",
@@ -33,7 +34,7 @@
           {
             "type": "command",
             "timeout": 180,
-            "command": "bash \"${CLAUDE_PROJECT_DIR}/global/hooks/verify-turn.sh\" 'global/**,plugins/**,.claude-plugin/**,plugins.txt,install.*,scripts/**::bash scripts/check-versions.sh && bash scripts/check-language-anchors.sh && bash scripts/check-subagent-model.sh && bash scripts/check-templates.sh && bash scripts/check-context-budget.sh && bash scripts/check-permission-rules.sh' 'global/hooks/**,scripts/fixtures/**,scripts/test-hooks.sh::bash scripts/test-hooks.sh' '*.sh::shellcheck install.sh scripts/*.sh global/hooks/*.sh global/hooks/lib/*.sh global/skills/*/*.sh global/statusline.sh'"
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/global/hooks/verify-turn.sh\" 'global/**,plugins/**,.claude-plugin/**,plugins.txt,install.*,scripts/**,.claude/rules/**,HARNESS-LEDGER.md::bash scripts/check-ledger.sh && bash scripts/check-versions.sh && bash scripts/check-language-anchors.sh && bash scripts/check-subagent-model.sh && bash scripts/check-templates.sh && bash scripts/check-context-budget.sh && bash scripts/check-permission-rules.sh' 'global/hooks/**,scripts/fixtures/**,scripts/test-hooks.sh::bash scripts/test-hooks.sh' '*.sh::shellcheck install.sh scripts/*.sh global/hooks/*.sh global/hooks/lib/*.sh global/skills/*/*.sh global/statusline.sh'"
           }
         ]
       }
